@@ -3,13 +3,14 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light">
 <title>Book Club Vote</title>
-<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Crect width='16' height='16' fill='%230f0e0b'/%3E%3Ctext x='8' y='13' text-anchor='middle' font-family='Georgia,serif' font-size='14' fill='%23ffb347'%3E%C2%B6%3C/text%3E%3C/svg%3E">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Crect width='16' height='16' fill='%23f3ecdc'/%3E%3Ctext x='8' y='13' text-anchor='middle' font-family='Georgia,serif' font-size='14' fill='%23a23a1f'%3E%C2%B6%3C/text%3E%3C/svg%3E">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Courier+Prime:ital,wght@0,400;0,700;1,400&family=EB+Garamond:ital,wght@0,400;0,500;1,400;1,500&display=swap" rel="stylesheet">
 <style>
-  /* Typewriter manuscript: paper & ink by day, parchment & amber lamp by night. */
+  /* Typewriter manuscript: ink on paper. */
   :root {
     --bg: #f3ecdc;
     --surface: #f7f1e3;
@@ -26,23 +27,6 @@
     --glow: none;
     --mono: "Courier Prime", ui-monospace, "SF Mono", Menlo, monospace;
     --serif: "EB Garamond", Garamond, Georgia, serif;
-  }
-  @media (prefers-color-scheme: dark) {
-    :root {
-      --bg: #0f0e0b;
-      --surface: #14120e;
-      --surface-2: #1e1b15;
-      --field: #1c1914;
-      --text: #e9dfc7;
-      --muted: #8f8571;
-      --border: #4d4537;
-      --accent: #ffb347;
-      --accent-soft: rgba(255, 179, 71, .08);
-      --ok: #a8d48f;
-      --warn: #e8c170;
-      --danger: #ff7a5c;
-      --glow: 0 0 8px rgba(255, 179, 71, .35);
-    }
   }
   * { box-sizing: border-box; }
   ::selection { background: var(--accent); color: var(--bg); }
@@ -418,19 +402,18 @@ function renderForm(poll) {
   const editorHtml = (o, i) => `
     <div class="card option-editor" data-id="${esc(o.id)}">
       ${options.length > 1 ? `<button type="button" class="ghost remove" data-remove="${esc(o.id)}" title="Remove book">✕</button>` : ''}
-      <div class="small muted">Book ${i + 1}</div>
       <div class="grid2">
         <div><label>Book</label>
           <div class="book-search">
-            <input name="book" value="${esc(o.book)}" placeholder="Search a title, e.g. Piranesi" maxlength="200" autocomplete="off">
+            <input name="book" value="${esc(o.book)}" placeholder="Search for a title" maxlength="200" autocomplete="off">
             <div class="suggest" hidden></div>
           </div>
         </div>
         <div><label>Submitted by</label><select name="submittedBy">${memberOpts(o.submittedBy)}</select></div>
       </div>
       ${o.cover ? `<div class="cover-pick">${coverImg(o)}<button type="button" class="ghost small" data-uncover="${esc(o.id)}">remove cover</button></div>` : ''}
-      <label>Summary</label><textarea name="summary" placeholder="What's it about?">${esc(o.summary)}</textarea>
-      <label>Why we should read it</label><textarea name="why" placeholder="Make your pitch">${esc(o.why)}</textarea>
+      <label>Summary</label><textarea name="summary" placeholder="1-2 sentence summary">${esc(o.summary)}</textarea>
+      <label>Why</label><textarea name="why" placeholder="Make your pitch">${esc(o.why)}</textarea>
       <div class="row" style="justify-content:flex-end;margin-top:14px">
         <button type="button" class="outline" data-save="${esc(o.id)}">Save book</button>
       </div>
