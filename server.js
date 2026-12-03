@@ -212,7 +212,7 @@ async function api(req, res, pathname) {
       if (db.polls.some(x => x !== p && !isClosed(x))) throw httpError(409, "There's already a vote running. Close it before reopening this one.");
       // Only the latest vote, so the book numbering on the shelf stays in order.
       if (db.polls.some(x => x !== p && new Date(x.deadline) > new Date(p.deadline))) throw httpError(409, 'Only the most recent vote can be reopened');
-      p.deadline = new Date(Date.now() + 7 * 86400000).toISOString(); save();
+      p.deadline = new Date(Date.now() + 86400000).toISOString(); save();
       return send(res, 200, view(p, who, { full: true }));
     }
 

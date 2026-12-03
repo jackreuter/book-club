@@ -677,7 +677,7 @@ function renderPoll(p) {
   const reopen = app.querySelector('#reopen');
   if (reopen) reopen.onclick = async () => {
     setMenu(false);
-    if (!confirm('Reopen voting for another week? Votes already cast stay in. You can change the closing date with Edit vote.')) return;
+    if (!confirm('Reopen voting for 24 hours? Votes already cast stay in. You can change the closing date with Edit vote.')) return;
     try { renderPoll(await api('POST', `/api/polls/${p.id}/reopen`)); } catch (e) { showError(e); }
   };
   if (!p.closed && !p.voted) wireBallot(p);
