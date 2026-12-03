@@ -667,7 +667,7 @@ function renderPoll(p) {
       </div>
     </div>
     <div class="small muted meta">${p.closed ? `Closed ${shortDate(p.deadline)}` : `Closes ${shortDate(p.deadline)} · <strong>${timeLeft(p.deadline)}</strong>`}</div>
-    ${p.closed ? '' : `<div class="small muted meta">${plural(p.settings.total, 'vote')} each · max ${p.settings.maxPerBook} per book · at least ${plural(p.settings.minBooks, 'book')}</div>`}`;
+    ${p.closed ? '' : `<div class="small muted meta">${plural(p.settings.total, 'vote')} · max ${p.settings.maxPerBook} per book · min ${plural(p.settings.minBooks, 'book')}</div>`}`;
 
   let body;
   if (p.closed) body = `<div class="banner lock">Voting is locked. Final results below.</div>` + resultsHtml(p, book, notVoted);
