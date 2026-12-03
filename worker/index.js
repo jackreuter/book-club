@@ -7,6 +7,8 @@ import { DurableObject } from 'cloudflare:workers';
 
 const TOTAL_VOTES = 10;
 const MAX_PER_BOOK = 5;
+// Only Open Library cover images, so a book can't point the page at an arbitrary URL.
+const COVER_URL = /^https:\/\/covers\.openlibrary\.org\/b\/id\/\d+-[SML]\.jpg$/;
 const DEFAULT_MEMBERS = ['JC', 'Lee', 'Jack', 'Furf', 'Cameron', 'Stacks', 'Bucci', 'Dacher'];
 
 export default {
@@ -75,6 +77,7 @@ export class Club extends DurableObject {
         book: String(o.book || '').trim().slice(0, 200),
         summary: String(o.summary || '').trim().slice(0, 2000),
         why: String(o.why || '').trim().slice(0, 2000),
+      cover: COVER_URL.test(String(o.cover || '')) ? o.cover : '',
         submittedBy: this.findMember(o.submittedBy),
       }))
       .filter(o => o.book);

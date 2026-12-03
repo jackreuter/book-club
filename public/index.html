@@ -129,6 +129,27 @@
   .who-grid button { padding: 14px; font-size: 16px; }
   .divider { display: flex; align-items: center; gap: 12px; color: var(--muted); font-size: 13px; margin: 24px 0 8px; }
   .divider::before, .divider::after { content: ""; flex: 1; height: 1px; background: var(--border); }
+  .cover {
+    width: 64px; aspect-ratio: 2 / 3; object-fit: cover; flex: none; border-radius: 4px;
+    background: var(--surface-2); box-shadow: 0 1px 4px rgba(0,0,0,.18);
+  }
+  .cover.sm { width: 28px; border-radius: 3px; }
+  .cover.lg { width: 84px; }
+  .with-cover { display: flex; gap: 14px; align-items: flex-start; }
+  .book-search { position: relative; }
+  .suggest {
+    position: absolute; left: 0; right: 0; top: calc(100% + 4px); z-index: 10; max-height: 340px; overflow-y: auto;
+    background: var(--surface); border: 1px solid var(--border); border-radius: 8px; box-shadow: 0 8px 24px rgba(0,0,0,.14);
+  }
+  .suggest button {
+    display: flex; gap: 10px; align-items: center; width: 100%; text-align: left;
+    border: none; border-radius: 0; font-weight: 400; padding: 8px 10px;
+  }
+  .suggest button:hover, .suggest button:focus { background: var(--surface-2); outline: none; }
+  .suggest .cover { width: 32px; box-shadow: none; }
+  .suggest .none { width: 32px; aspect-ratio: 2 / 3; border-radius: 3px; background: var(--surface-2); flex: none; }
+  .suggest .msg { padding: 10px; font-size: 13px; color: var(--muted); }
+  .cover-pick { display: flex; align-items: center; gap: 10px; margin-top: 12px; }
 </style>
 </head>
 <body>
@@ -186,6 +207,20 @@ const toLocalInput = iso => {
   return d.toISOString().slice(0, 16);
 };
 const uid = () => 'new-' + Math.random().toString(36).slice(2, 10);
+const coverImg = (o, cls = '') => o?.cover ? `<img class="cover ${cls}" src="${esc(o.cover)}" alt="" loading="lazy">` : '';
+
+/* ---------- Book search (Open Library: free, no key) ---------- */
+async function searchBooks(q) {
+  const url = `https://openlibrary.org/search.json?q=${encodeURIComponent(q)}&limit=8&fields=title,author_name,cover_i,first_publish_year`;
+  const res = await fetch(url);
+  if (!res.ok) throw new Error('Search failed');
+  return (await res.json()).docs.map(d => ({
+    title: d.title,
+    author: (d.author_name || [])[0] || '',
+    year: d.first_publish_year || '',
+    cover: d.cover_i ? `https://covers.openlibrary.org/b/id/${d.cover_i}-M.jpg` : '',
+  }));
+}
 
 /* ---------- Router ---------- */
 const app = document.getElementById('app');
@@ -291,9 +326,15 @@ function renderForm(poll) {
       ${options.length > 1 ? `<button type="button" class="ghost remove" data-remove="${esc(o.id)}" title="Remove book">✕</button>` : ''}
       <div class="small muted">Book ${i + 1}</div>
       <div class="grid2">
-        <div><label>Book (title — author)</label><input name="book" value="${esc(o.book)}" placeholder="Piranesi — Susanna Clarke" maxlength="200"></div>
+        <div><label>Book (title — author)</label>
+          <div class="book-search">
+            <input name="book" value="${esc(o.book)}" placeholder="Search, e.g. Piranesi" maxlength="200" autocomplete="off">
+            <div class="suggest" hidden></div>
+          </div>
+        </div>
         <div><label>Submitted by</label><select name="submittedBy">${memberOpts(o.submittedBy)}</select></div>
       </div>
+      ${o.cover ? `<div class="cover-pick">${coverImg(o)}<button type="button" class="ghost small" data-uncover="${esc(o.id)}">Remove cover</button></div>` : ''}
       <label>Summary</label><textarea name="summary" placeholder="What's it about?">${esc(o.summary)}</textarea>
       <label>Why we should read it</label><textarea name="why" placeholder="Make your pitch">${esc(o.why)}</textarea>
     </div>`;
@@ -330,10 +371,54 @@ function renderForm(poll) {
     app.querySelector('.option-editor:last-child [name=book]').focus();
   };
   app.querySelector('#options').onclick = e => {
-    const id = e.target.dataset.remove;
-    if (!id) return;
-    sync(); options = options.filter(o => o.id !== id); paint();
+    const { remove, uncover } = e.target.dataset;
+    if (remove) { sync(); options = options.filter(o => o.id !== remove); paint(); }
+    if (uncover) { sync(); options.find(o => o.id === uncover).cover = ''; paint(); }
   };
+
+  // Typing in a book field searches Open Library; picking a result fills the title and cover.
+  const timers = new WeakMap();
+  const hideSuggest = box => { box.hidden = true; box.innerHTML = ''; };
+  app.querySelector('#options').addEventListener('input', e => {
+    if (e.target.name !== 'book') return;
+    const input = e.target, box = input.nextElementSibling;
+    const editor = input.closest('.option-editor');
+    clearTimeout(timers.get(input));
+    const q = input.value.split(' — ')[0].trim();
+    if (q.length < 3) return hideSuggest(box);
+    timers.set(input, setTimeout(async () => {
+      box.hidden = false; box.innerHTML = '<div class="msg">Searching…</div>';
+      let results;
+      // Open Library is sometimes slow or briefly returns nothing; try once more before giving up.
+      for (let tries = 0; tries < 2 && !results?.length; tries++) {
+        try { results = await searchBooks(q); } catch { results = null; }
+      }
+      if (input.value.split(' — ')[0].trim() !== q || document.activeElement !== input) return; // stale
+      if (!results) { box.innerHTML = '<div class="msg">Search is unavailable right now. Type the book in by hand.</div>'; return; }
+      if (!results.length) { box.innerHTML = '<div class="msg">No matches. Type the book in by hand.</div>'; return; }
+      box.innerHTML = results.map((r, i) => `<button type="button" data-pick="${i}">
+        ${r.cover ? `<img class="cover" src="${esc(r.cover.replace('-M.jpg', '-S.jpg'))}" alt="">` : '<span class="none"></span>'}
+        <span><strong>${esc(r.title)}</strong><br><span class="small muted">${esc([r.author, r.year].filter(Boolean).join(' · '))}</span></span>
+      </button>`).join('');
+      box.querySelectorAll('[data-pick]').forEach(b => {
+        b.onpointerdown = ev => ev.preventDefault(); // keep focus in the input until the click lands
+        b.onclick = () => {
+          const r = results[b.dataset.pick];
+          sync();
+          const o = options.find(x => x.id === editor.dataset.id);
+          o.book = [r.title, r.author].filter(Boolean).join(' — ').slice(0, 200);
+          o.cover = r.cover;
+          paint();
+        };
+      });
+    }, 350));
+  });
+  app.querySelector('#options').addEventListener('focusout', e => {
+    if (e.target.name === 'book') setTimeout(() => hideSuggest(e.target.nextElementSibling), 150);
+  });
+  app.querySelector('#options').addEventListener('keydown', e => {
+    if (e.target.name === 'book' && e.key === 'Escape') hideSuggest(e.target.nextElementSibling);
+  });
   app.querySelector('#f').onsubmit = async e => {
     e.preventDefault();
     if (busy) return;
@@ -399,9 +484,12 @@ function ballotHtml(p) {
     const n = draft[o.id] || 0;
     return `<div class="card">
       <div class="spread">
-        <div style="flex:1;min-width:200px">
-          <div class="book-title">${esc(o.book)}</div>
-          <div class="small muted">submitted by ${esc(o.submittedBy)} ${mine ? '<span class="pill mine">your pick</span>' : ''}</div>
+        <div class="with-cover" style="flex:1;min-width:200px">
+          ${coverImg(o)}
+          <div>
+            <div class="book-title">${esc(o.book)}</div>
+            <div class="small muted">submitted by ${esc(o.submittedBy)} ${mine ? '<span class="pill mine">your pick</span>' : ''}</div>
+          </div>
         </div>
         ${mine ? `<div class="small muted" style="max-width:140px;text-align:right">You can't vote for your own book</div>` : `
         <div>
@@ -456,17 +544,20 @@ function resultsHtml(p, book, notVoted) {
   const winners = rows.filter(r => r.winner);
   return `
     <h2>${p.closed ? 'Final results' : 'Live results'}</h2>
-    ${p.closed && winners.length ? `<div class="card" style="border-color:var(--accent)">
-      <div class="small muted">${winners.length > 1 ? "It's a tie" : "We're reading"}</div>
-      <div class="book-title" style="font-size:20px">🏆 ${winners.map(w => esc(book(w.optionId).book)).join(' &amp; ')}</div>
-      ${winners.length === 1
-        ? `<div class="small muted">pitched by ${esc(book(winners[0].optionId).submittedBy)} · ${winners[0].points} points from ${plural(winners[0].voters, 'person')}</div>`
-        : '<div class="small muted">Time for a tiebreaker.</div>'}
+    ${p.closed && winners.length ? `<div class="card with-cover" style="border-color:var(--accent)">
+      ${winners.map(w => coverImg(book(w.optionId), 'lg')).join('')}
+      <div>
+        <div class="small muted">${winners.length > 1 ? "It's a tie" : "We're reading"}</div>
+        <div class="book-title" style="font-size:20px">🏆 ${winners.map(w => esc(book(w.optionId).book)).join(' &amp; ')}</div>
+        ${winners.length === 1
+          ? `<div class="small muted">pitched by ${esc(book(winners[0].optionId).submittedBy)} · ${winners[0].points} points from ${plural(winners[0].voters, 'person')}</div>`
+          : '<div class="small muted">Time for a tiebreaker.</div>'}
+      </div>
     </div>` : ''}
     ${p.closed && !winners.length ? '<div class="empty">Nobody voted. 🦗</div>' : ''}
     <div class="card">
       ${rows.map(r => { const o = book(r.optionId); return `<div class="result ${p.closed && r.winner ? 'winner' : ''}">
-        <div class="spread"><div><strong>${esc(o.book)}</strong> <span class="small muted">· ${esc(o.submittedBy)}</span></div>
+        <div class="spread"><div class="row" style="flex-wrap:nowrap">${coverImg(o, 'sm')}<div><strong>${esc(o.book)}</strong> <span class="small muted">· ${esc(o.submittedBy)}</span></div></div>
         <div><span class="pts">${r.points}</span> <span class="small muted">pts · ${plural(r.voters, 'voter')}</span></div></div>
         <div class="bar-track"><div class="bar" style="width:${(r.points / max) * 100}%"></div></div>
       </div>`; }).join('')}
