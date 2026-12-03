@@ -160,6 +160,8 @@ async function api(req, res, pathname) {
     }
     if (parts.length === 1 && m === 'POST') {
       const who = requireMember(req);
+      // One vote at a time: finish (or close) the current one before starting another.
+      if (db.polls.some(x => !isClosed(x))) throw httpError(409, "There's already a vote running. Close it before starting a new one.");
       const body = await readJson(req);
       const title = String(body.title || '').trim().slice(0, 120);
       if (!title) throw httpError(400, 'Title required');

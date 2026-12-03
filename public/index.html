@@ -28,6 +28,7 @@
     --mono: "Courier Prime", ui-monospace, "SF Mono", Menlo, monospace;
     --serif: "EB Garamond", Garamond, Georgia, serif;
     --sc: all-small-caps;
+    --sunk: inset 0 4px 7px -3px rgba(60, 40, 10, .32), inset 2px 0 4px -3px rgba(60, 40, 10, .18), inset 0 1px 1px rgba(60, 40, 10, .1), 0 1px 0 rgba(255, 255, 255, .95);
   }
   * { box-sizing: border-box; }
   ::selection { background: var(--accent); color: var(--bg); }
@@ -41,10 +42,10 @@
   }
   header.top a.brand { color: var(--text); text-decoration: none; font: 500 22px var(--serif); font-variant-caps: var(--sc); letter-spacing: .08em; }
   header.top a.brand .mark { color: var(--accent); font-size: 26px; line-height: 1; margin-right: 6px; vertical-align: -2px; }
-  .whoami { display: flex; align-items: center; gap: 6px; font-size: 16px; font-style: italic; color: var(--muted); }
+  .whoami { display: flex; align-items: center; gap: 6px; font-size: 16px; color: var(--muted); }
   .whoami strong { font-style: normal; }
   main { max-width: 760px; margin: 0 auto; padding: 32px 16px 64px; }
-  h1 { font: italic 500 38px/1.1 var(--serif); margin: 0 0 6px; letter-spacing: -.01em; }
+  h1 { font: 500 38px/1.1 var(--serif); margin: 0 0 6px; letter-spacing: -.01em; }
   /* ❧ Section . . . . . . (a table-of-contents leader) */
   h2 {
     display: flex; align-items: baseline; gap: 10px;
@@ -55,18 +56,19 @@
   a { color: var(--accent); text-underline-offset: 3px; }
   .muted { color: var(--muted); }
   .small { font-size: 13px; line-height: 1.5; }
-  .lede { font-style: italic; font-size: 20px; color: var(--muted); }
+  .lede { font-size: 20px; color: var(--muted); }
   .row { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
   .spread { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
 
   /* An index card. */
   .card {
-    position: relative; background: var(--card); border: 1px solid var(--border); border-radius: 2px;
-    padding: 18px 20px; margin-bottom: 18px;
-    box-shadow: 0 1px 0 rgba(60, 40, 10, .04), 0 8px 18px -12px rgba(60, 40, 10, .35);
+    position: relative; background: var(--card); border: 1px solid var(--border); border-radius: 3px;
+    padding: 18px 20px; margin-bottom: 16px;
+    /* pressed into the page: shadow inside the top edge, a light catch along the bottom */
+    box-shadow: var(--sunk); border-top-color: var(--rule);
   }
-  a.card { display: block; color: inherit; text-decoration: none; transition: border-color .15s, transform .15s; }
-  a.card:hover { border-color: var(--accent); transform: translateY(-1px); }
+  a.card { display: block; color: inherit; text-decoration: none; transition: border-color .15s; }
+  a.card:hover { border-color: var(--accent); }
 
   /* Buttons: small caps, like a title page. */
   button, .btn {
@@ -83,7 +85,7 @@
   button:disabled { opacity: .4; cursor: not-allowed; }
   button.link, button.ghost, .suggest button, .menu-list button, button.kebab { border: 0; background: none; border-radius: 0; }
   button.link { color: var(--accent); padding: 0; font: inherit; font-variant-caps: normal; letter-spacing: 0; text-decoration: underline; text-underline-offset: 3px; }
-  button.ghost { color: var(--muted); padding: 2px 6px; font-size: 16px; font-variant-caps: normal; font-style: italic; letter-spacing: 0; }
+  button.ghost { color: var(--muted); padding: 2px 6px; font-size: 16px; font-variant-caps: normal; letter-spacing: 0; }
   button.ghost:hover { color: var(--accent); }
 
   input, textarea, select {
@@ -95,7 +97,7 @@
   textarea { resize: vertical; min-height: 72px; line-height: 1.45; }
   input:hover, textarea:hover, select:hover { border-color: var(--muted); }
   input:focus, textarea:focus, select:focus { outline: none; border-color: var(--accent); box-shadow: 0 0 0 3px var(--accent-soft), inset 0 1px 2px rgba(0,0,0,.06); }
-  input::placeholder, textarea::placeholder { color: var(--muted); opacity: .75; font-style: italic; }
+  input::placeholder, textarea::placeholder { color: var(--muted); opacity: .75; }
   select { appearance: none; background-image: linear-gradient(45deg, transparent 50%, var(--muted) 50%), linear-gradient(135deg, var(--muted) 50%, transparent 50%); background-position: right 14px center, right 9px center; background-size: 5px 5px; background-repeat: no-repeat; }
   select option { background: var(--bg); color: var(--text); }
   label, .field-label { display: block; font: 500 16px var(--serif); font-variant-caps: var(--sc); letter-spacing: .08em; color: var(--muted); margin: 16px 0 4px; }
@@ -108,9 +110,8 @@
   .pill::before { content: "("; } .pill::after { content: ")"; }
   .pill.open { color: var(--ok); }
   .pill.open::before { content: "● "; } .pill.open::after { content: none; }
-  .pill.mine { color: var(--accent); font: italic 15px var(--serif); }
-  .banner { padding: 10px 16px; margin: 18px 0; font-size: 17px; font-style: italic; border-left: 2px solid currentColor; background: var(--accent-soft); }
-  .banner strong { font-style: normal; }
+  .pill.mine { color: var(--accent); font: 15px var(--serif); }
+  .banner { padding: 10px 16px; margin: 18px 0; font-size: 17px; border-left: 2px solid currentColor; background: var(--accent-soft); }
   .banner.warn { color: var(--warn); }
   .banner.ok { color: var(--ok); }
   .banner.lock { color: var(--text); }
@@ -134,18 +135,19 @@
   .result .bar-track { height: 6px; margin-top: 6px; background: var(--surface-2); }
   .result .bar { height: 100%; background: var(--muted); }
   .result.winner .bar { background: var(--accent); }
-  .result strong { font: 500 18px var(--serif); }
+  .result-book { font-size: 18px; }
+  .pts-col { white-space: nowrap; text-align: right; flex: none; line-height: 1.3; }
   .result .pts { font: 700 15px var(--mono); font-variant-numeric: tabular-nums; }
   table { width: 100%; border-collapse: collapse; font-size: 15px; }
   th, td { text-align: left; padding: 6px 8px; border-bottom: 1px dotted var(--rule); }
   th { color: var(--muted); font-weight: 500; font-variant-caps: var(--sc); letter-spacing: .06em; }
   td.num, th.num { text-align: right; font-variant-numeric: tabular-nums; }
   .option-editor .remove { position: absolute; top: 8px; right: 8px; }
-  .empty { text-align: center; padding: 24px; color: var(--muted); font-style: italic; font-size: 18px; }
+  .empty { text-align: center; padding: 24px; color: var(--muted); font-size: 18px; }
   .who-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); gap: 10px; margin-top: 18px; }
-  .who-grid button { padding: 14px; font: italic 500 21px var(--serif); font-variant-caps: normal; letter-spacing: 0; box-shadow: 0 6px 14px -10px rgba(60, 40, 10, .35); }
+  .who-grid button { padding: 14px; font: 500 21px var(--serif); font-variant-caps: normal; letter-spacing: 0; box-shadow: 0 6px 14px -10px rgba(60, 40, 10, .35); }
   .who-grid button:hover { background: var(--card); }
-  .divider { display: flex; align-items: center; gap: 12px; color: var(--muted); font-size: 17px; margin: 28px 0 8px; font-style: italic; }
+  .divider { display: flex; align-items: center; gap: 12px; color: var(--muted); font-size: 17px; margin: 28px 0 8px; }
   .divider::before, .divider::after { content: ""; flex: 1; border-top: 1px solid var(--border); }
 
   .cover {
@@ -166,10 +168,10 @@
   .suggest button:hover, .suggest button:focus { background: var(--accent-soft); color: var(--text); outline: none; }
   .suggest .cover { width: 32px; }
   .suggest .none { width: 32px; aspect-ratio: 2 / 3; background: var(--surface-2); flex: none; }
-  .suggest .msg { padding: 10px; font-size: 16px; color: var(--muted); font-style: italic; }
+  .suggest .msg { padding: 10px; font-size: 16px; color: var(--muted); }
   .option-row {
     display: flex; align-items: center; gap: 12px; padding: 8px 10px 8px 12px; margin-bottom: 10px;
-    border: 1px solid var(--border); border-radius: 2px; background: var(--card);
+    border: 1px solid var(--border); border-radius: 3px; background: var(--card); box-shadow: var(--sunk);
   }
   .option-row .grow { flex: 1; min-width: 0; }
   .option-row .row-title { font: 500 18px/1.25 var(--serif); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
@@ -193,6 +195,49 @@
   .read .no { font-size: 11px; letter-spacing: .14em; text-transform: uppercase; color: var(--accent); margin-top: 12px; }
   .read-title { font: 500 17px/1.2 var(--serif); margin-top: 2px; }
   .read .small { font: italic 15px var(--serif); }
+  .poll-top { display: flex; align-items: center; justify-content: space-between; margin: -6px 0 4px; }
+  .meta span { display: block; }
+  .rules { font-size: 16px; color: var(--muted); margin: 14px 0 16px; }
+  .rules strong { color: var(--text); }
+  .cover.xs { width: 36px; }
+  .cover.xs.blank { display: inline-block; background: none; box-shadow: none; border: 1px dashed var(--rule); }
+  .card.brow { padding: 10px 12px; margin-bottom: 10px; }
+  .card.brow.voted { border-color: var(--accent); }
+  .brow-main { display: flex; align-items: center; gap: 12px; }
+  button.brow-info {
+    flex: 1; min-width: 0; text-align: left; border: 0; background: none; padding: 2px 0; border-radius: 0;
+    font: inherit; font-variant-caps: normal; letter-spacing: 0; color: var(--text); white-space: normal; display: block;
+  }
+  button.brow-info:hover { color: var(--text); }
+  button.brow-info:disabled { opacity: 1; cursor: default; }
+  .brow-title { display: block; font: 500 19px/1.2 var(--serif); }
+  .brow-sub { display: block; font-size: 15px; color: var(--muted); margin-top: 1px; }
+  .chev::after { content: "▾"; display: inline-block; margin-left: 6px; font-size: 14px; color: var(--accent); vertical-align: 2px; transition: transform .15s; }
+  .open .chev::after { transform: rotate(180deg); }
+  .brow-more { margin: 4px 0 2px 48px; }
+  .mine-note { font-size: 15px; color: var(--accent); white-space: nowrap; }
+  .tray { padding-bottom: calc(14px + env(safe-area-inset-bottom)); }
+  @media (max-width: 560px) {
+    body { font-size: 17px; }
+    main { padding: 18px 14px 40px; }
+    header.top { padding: 10px 14px; }
+    h1 { font-size: 30px; }
+    h2 { margin: 30px 0 12px; }
+    .card { padding: 14px 14px; }
+    .brow-more { margin-left: 0; }
+    .stepper button { width: 38px; height: 38px; }
+    .stepper .count { min-width: 22px; }
+    .tray button.primary { padding: 9px 16px 10px; }
+    .with-cover { gap: 12px; }
+    .cover.lg { width: 72px; }
+    .shelf { grid-template-columns: repeat(3, 1fr); gap: 18px 12px; }
+    .read-title { font-size: 15px; }
+    .read .small { font-size: 13px; }
+  }
+  /* Title, then the author on its own smaller line. Italics are reserved for author names. */
+  .au { font-style: italic; }
+  .bt { display: block; font-weight: 500; line-height: 1.2; }
+  .ba { display: block; font-size: .82em; color: var(--muted); margin-top: 1px; }
   .cover-pick { display: flex; align-items: center; gap: 10px; margin-top: 14px; }
 </style>
 </head>
@@ -251,6 +296,9 @@ const toLocalInput = iso => {
   return d.toISOString().slice(0, 16);
 };
 const uid = () => 'new-' + Math.random().toString(36).slice(2, 10);
+const splitBook = b => { const [title, ...rest] = String(b || '').split(' — '); return { title, author: rest.join(' — ') }; };
+// Title, then a smaller line: the author in italics, plus an optional upright note (already escaped).
+const bookHtml = (o, note = '') => { const { title, author } = splitBook(o?.book); const parts = [author && `<span class="au">${esc(author)}</span>`, note].filter(Boolean); return `<span class="bt">${esc(title)}</span>${parts.length ? `<span class="ba">${parts.join(' · ')}</span>` : ''}`; };
 const coverImg = (o, cls = '') => o?.cover ? `<img class="cover ${cls}" src="${esc(o.cover)}" alt="" loading="lazy">` : '';
 
 /* ---------- What we've read so far, oldest first (fixed; not editable from the site) ---------- */
@@ -278,6 +326,7 @@ async function searchBooks(q) {
 /* ---------- Router ---------- */
 const app = document.getElementById('app');
 let draft = {}, draftPollId = null;   // in-progress ballot survives auto-refresh
+let openRows = new Set();             // which books on the ballot are expanded
 let busy = false;
 
 async function route() {
@@ -287,7 +336,14 @@ async function route() {
   }
   const [, page, id] = (location.hash || '#/').split('/');
   try {
-    if (page === 'new') return renderForm();
+    if (page === 'new') {
+      const running = (await api('GET', '/api/polls')).polls.find(p => !p.closed);
+      if (running) {
+        app.innerHTML = `<div class="banner warn">There's already a vote running: <a href="#/poll/${running.id}">${esc(running.title)}</a>. Close it before starting a new one.</div>`;
+        return;
+      }
+      return renderForm();
+    }
     if (page === 'edit') return renderForm(await api('GET', `/api/polls/${id}`));
     if (page === 'poll') return renderPoll(await api('GET', `/api/polls/${id}`));
     return renderList((await api('GET', '/api/polls')).polls);
@@ -330,7 +386,7 @@ function renderList(polls) {
   const open = polls.filter(p => !p.closed).sort((a, b) => new Date(a.deadline) - new Date(b.deadline));
   const closed = polls.filter(p => p.closed);
   const card = p => {
-    const winners = p.closed && p.results ? p.results.filter(r => r.winner).map(r => p.options.find(o => o.id === r.optionId)?.book) : [];
+    const winners = p.closed && p.results ? p.results.filter(r => r.winner).map(r => splitBook(p.options.find(o => o.id === r.optionId)?.book).title) : [];
     return `<a class="card" href="#/poll/${p.id}">
       <div class="spread">
         <div>
@@ -341,19 +397,15 @@ function renderList(polls) {
           ${p.closed ? '<span class="pill">Closed</span>' : `<span class="pill open">${timeLeft(p.deadline)}</span>`}
           ${!p.closed ? (p.voted
             ? '<div class="small muted" style="margin-top:4px">✓ you voted</div>'
-            : '<div style="margin-top:2px;color:var(--accent);font-style:italic;font-size:17px">needs your vote</div>') : ''}
+            : '<div style="margin-top:2px;color:var(--accent);font-size:17px">needs your vote</div>') : ''}
         </div>
       </div>
       ${winners.length ? `<div class="small" style="margin-top:8px">❦ ${winners.map(esc).join(' / ')}${winners.length > 1 ? ' (tie)' : ''}</div>` : ''}
     </a>`;
   };
   app.innerHTML = `
-    <div class="spread" style="align-items:center">
-      <div class="lede">Pick what we read next.</div>
-      <a class="btn primary" href="#/new">+ New vote</a>
-    </div>
-    <h2>Current</h2>
-    ${open.length ? open.map(card).join('') : '<div class="empty">No open votes. Start one!</div>'}
+    <h2 style="margin-top:8px">Current</h2>
+    ${open.length ? open.map(card).join('') : `<div class="empty">No vote running.<div style="margin-top:12px"><a class="btn primary" href="#/new">+ New vote</a></div></div>`}
     <h2>Past</h2>
     <div class="shelf">${PAST_READS.map((b, i) => ({ ...b, n: i + 1 })).reverse().map(b => `<div class="read">
       <img class="cover" src="${b.cover}" alt="" loading="lazy">
@@ -389,8 +441,8 @@ function renderForm(poll) {
     <div class="option-row" data-id="${esc(o.id)}">
       ${o.cover ? coverImg(o, 'sm') : '<span class="cover sm blank"></span>'}
       <div class="grow">
-        <div class="row-title">${esc(o.book)}</div>
-        <div class="small muted">submitted by ${esc(o.submittedBy)}${o.summary || o.why ? '' : ' · <em>no pitch yet</em>'}</div>
+        <div class="row-title">${bookHtml(o)}</div>
+        <div class="small muted">submitted by ${esc(o.submittedBy)}${o.summary || o.why ? '' : ' · no pitch yet'}</div>
       </div>
       <button type="button" class="ghost" data-edit="${esc(o.id)}">edit</button>
       ${options.length > 1 ? `<button type="button" class="ghost" data-remove="${esc(o.id)}" title="Remove book" aria-label="Remove ${esc(o.book)}">✕</button>` : ''}
@@ -553,20 +605,13 @@ function renderForm(poll) {
 
 /* ---------- Show ---------- */
 function renderPoll(p) {
-  if (draftPollId !== p.id) { draft = {}; draftPollId = p.id; }
+  if (draftPollId !== p.id) { draft = {}; draftPollId = p.id; openRows = new Set(); }
   const book = id => p.options.find(o => o.id === id);
   const notVoted = members.filter(m => !p.voters.includes(m));
 
   const header = `
-    <a href="#/" class="small">← All votes</a>
-    <div class="spread" style="margin-top:8px">
-      <div>
-        <h1>${esc(p.title)}</h1>
-        <div class="small muted">
-          ${p.closed ? `Closed ${fmtDate(p.deadline)}` : `Closes ${fmtDate(p.deadline)} · <strong>${timeLeft(p.deadline)}</strong>`}
-          · ${p.voters.length}/${members.length} voted · created by ${esc(p.createdBy)}
-        </div>
-      </div>
+    <div class="poll-top">
+      <a href="#/" class="small">← All votes</a>
       <div class="menu">
         <button type="button" class="kebab" id="menuBtn" aria-label="Vote options" aria-haspopup="true" aria-expanded="false">⋮</button>
         <div class="menu-list" id="menuList" role="menu" hidden>
@@ -574,6 +619,11 @@ function renderPoll(p) {
           <button role="menuitem" class="danger" id="del">Delete vote…</button>
         </div>
       </div>
+    </div>
+    <h1>${esc(p.title)}</h1>
+    <div class="small muted meta">
+      <span>${p.closed ? `Closed ${fmtDate(p.deadline)}` : `Closes ${fmtDate(p.deadline)} · <strong>${timeLeft(p.deadline)}</strong>`}</span>
+      <span>${p.voters.length}/${members.length} voted · created by ${esc(p.createdBy)}</span>
     </div>`;
 
   let body;
@@ -607,40 +657,41 @@ function ballotHtml(p) {
   const { total, maxPerBook, required } = p.rules;
   const spent = sum(draft);
   const eligible = p.options.filter(o => o.submittedBy !== me).length;
-  const cards = p.options.map(o => {
+  // One compact row per book; tap the title to see the summary and pitch.
+  const rows = p.options.map(o => {
     const mine = o.submittedBy === me;
     const n = draft[o.id] || 0;
-    return `<div class="card">
-      <div class="spread">
-        <div class="with-cover" style="flex:1;min-width:200px">
-          ${coverImg(o)}
-          <div>
-            <div class="book-title">${esc(o.book)}</div>
-            <div class="small muted">submitted by ${esc(o.submittedBy)} ${mine ? '<span class="pill mine">your pick</span>' : ''}</div>
-          </div>
-        </div>
-        ${mine ? `<div class="small muted" style="max-width:140px;text-align:right">You can't vote for your own book</div>` : `
-        <div>
-          <div class="stepper">
-            <button data-minus="${esc(o.id)}" ${n <= 0 ? 'disabled' : ''} aria-label="Remove a vote from ${esc(o.book)}">−</button>
-            <span class="count">${n}</span>
-            <button data-plus="${esc(o.id)}" ${n >= maxPerBook || spent >= required ? 'disabled' : ''} aria-label="Add a vote to ${esc(o.book)}">+</button>
-          </div>
-          <div class="dots">${Array.from({ length: maxPerBook }, (_, i) => `<span class="dot ${i < n ? 'on' : ''}"></span>`).join('')}</div>
+    const open = openRows.has(o.id);
+    const { title, author } = splitBook(o.book);
+    const hasPitch = o.summary || o.why;
+    return `<div class="card brow ${open ? 'open' : ''} ${n ? 'voted' : ''}">
+      <div class="brow-main">
+        ${o.cover ? coverImg(o, 'xs') : '<span class="cover xs blank"></span>'}
+        <button type="button" class="brow-info" data-toggle="${esc(o.id)}" aria-expanded="${open}" aria-label="${esc(title)}${hasPitch ? (open ? ': hide pitch' : ': show pitch') : ''}" ${hasPitch ? '' : 'disabled'}>
+          <span class="brow-title">${esc(title)}${hasPitch ? '<span class="chev" aria-hidden="true"></span>' : ''}</span>
+          <span class="brow-sub">${author ? `<span class="au">${esc(author)}</span> · ` : ''}pitched by ${esc(o.submittedBy)}</span>
+        </button>
+        ${mine ? '<span class="mine-note">your pick</span>' : `
+        <div class="stepper">
+          <button data-minus="${esc(o.id)}" ${n <= 0 ? 'disabled' : ''} aria-label="Remove a vote from ${esc(title)}">−</button>
+          <span class="count">${n}</span>
+          <button data-plus="${esc(o.id)}" ${n >= maxPerBook || spent >= required ? 'disabled' : ''} aria-label="Add a vote to ${esc(title)}">+</button>
         </div>`}
       </div>
-      ${o.summary ? `<div class="field-label">Summary</div><div>${esc(o.summary)}</div>` : ''}
-      ${o.why ? `<div class="field-label">Why</div><div>${esc(o.why)}</div>` : ''}
+      ${open ? `<div class="brow-more">
+        ${o.summary ? `<div class="field-label">Summary</div><div>${esc(o.summary)}</div>` : ''}
+        ${o.why ? `<div class="field-label">Why</div><div>${esc(o.why)}</div>` : ''}
+      </div>` : ''}
     </div>`;
   }).join('');
   const left = required - spent;
   return `
-    <div class="banner warn">Results are hidden until you vote. You have <strong>${total} votes</strong> — up to <strong>${maxPerBook}</strong> on any one book, and none on your own. Votes are final once submitted.</div>
-    ${cards}
+    <p class="rules">Place <strong>${required} votes</strong>, up to ${maxPerBook} per book, none on your own. Results unlock once you vote, and votes are final.</p>
+    ${rows}
     <div class="tray">
       <div>
         <div class="tokens">${Array.from({ length: required }, (_, i) => `<span class="token ${i < spent ? 'spent' : ''}"></span>`).join('')}</div>
-        <div class="small muted" style="margin-top:4px">${left ? `${plural(left, 'vote')} left to place` : 'All votes placed'}${required < total ? ` (only ${required} possible with ${plural(eligible, 'eligible book')})` : ''}</div>
+        <div class="small muted" style="margin-top:4px">${left ? `${plural(left, 'vote')} left` : 'All votes placed'}${required < total ? ` (only ${required} possible)` : ''}</div>
       </div>
       <button class="primary" id="submit" ${left === 0 && required > 0 ? '' : 'disabled'}>Submit vote</button>
     </div>`;
@@ -654,6 +705,11 @@ function wireBallot(p) {
     if (btn.dataset.plus && n < maxPerBook && sum(draft) < required) draft[id] = n + 1;
     if (btn.dataset.minus && n > 0) draft[id] = n - 1;
     if (!draft[id]) delete draft[id];
+    const y = window.scrollY; renderPoll(p); window.scrollTo(0, y);
+  });
+  app.querySelectorAll('[data-toggle]').forEach(btn => btn.onclick = () => {
+    const id = btn.dataset.toggle;
+    openRows.has(id) ? openRows.delete(id) : openRows.add(id);
     const y = window.scrollY; renderPoll(p); window.scrollTo(0, y);
   });
   app.querySelector('#submit').onclick = async () => {
@@ -676,7 +732,7 @@ function resultsHtml(p, book, notVoted) {
       ${winners.map(w => coverImg(book(w.optionId), 'lg')).join('')}
       <div>
         <div class="small muted">${winners.length > 1 ? "It's a tie" : "We're reading"}</div>
-        <div class="book-title" style="font-size:20px">❦ ${winners.map(w => esc(book(w.optionId).book)).join(' &amp; ')}</div>
+        <div class="book-title" style="font-size:22px">${winners.map(w => bookHtml(book(w.optionId))).join('<span class="small muted" style="display:block;margin:4px 0">and</span>')}</div>
         ${winners.length === 1
           ? `<div class="small muted">pitched by ${esc(book(winners[0].optionId).submittedBy)} · ${winners[0].points} points from ${plural(winners[0].voters, 'person')}</div>`
           : '<div class="small muted">Time for a tiebreaker.</div>'}
@@ -685,8 +741,8 @@ function resultsHtml(p, book, notVoted) {
     ${p.closed && !winners.length ? '<div class="empty">Nobody voted.</div>' : ''}
     <div class="card">
       ${rows.map(r => { const o = book(r.optionId); return `<div class="result ${p.closed && r.winner ? 'winner' : ''}">
-        <div class="spread"><div class="row" style="flex-wrap:nowrap">${coverImg(o, 'sm')}<div><strong>${esc(o.book)}</strong> <span class="small muted">· ${esc(o.submittedBy)}</span></div></div>
-        <div><span class="pts">${r.points}</span> <span class="small muted">pts · ${plural(r.voters, 'voter')}</span></div></div>
+        <div class="spread" style="flex-wrap:nowrap"><div class="row" style="flex-wrap:nowrap;align-items:flex-start;min-width:0">${coverImg(o, 'sm')}<div class="result-book">${bookHtml(o, `pitched by ${esc(o.submittedBy)}`)}</div></div>
+        <div class="pts-col"><span class="pts">${r.points}</span> <span class="small muted">pts</span><div class="small muted">${plural(r.voters, 'voter')}</div></div></div>
         <div class="bar-track"><div class="bar" style="width:${(r.points / max) * 100}%"></div></div>
       </div>`; }).join('')}
       <div class="small muted">${p.voters.length} voted${notVoted.length ? ` · ${p.closed ? "didn't vote" : 'waiting on'}: ${notVoted.map(esc).join(', ')}` : ''}</div>
@@ -711,7 +767,7 @@ function breakdownHtml(p, rows, book) {
 function myBallotHtml(p, book) {
   const b = p.myBallot;
   return `<h2>Your ballot</h2><div class="card">
-    ${Object.entries(b).sort((x, y) => y[1] - x[1]).map(([id, n]) => `<div class="spread"><span>${esc(book(id)?.book)}</span><strong>${n}</strong></div>`).join('')}
+    ${Object.entries(b).sort((x, y) => y[1] - x[1]).map(([id, n]) => `<div class="spread" style="margin-bottom:8px"><div>${bookHtml(book(id))}</div><strong>${n}</strong></div>`).join('')}
   </div>`;
 }
 
