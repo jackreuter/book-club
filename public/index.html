@@ -193,6 +193,7 @@
   .read-title { font: 500 17px/1.2 var(--serif); margin-top: 2px; }
   .read .small { font: italic 15px var(--serif); }
   .poll-top { display: flex; align-items: center; justify-content: space-between; margin: -6px 0 4px; }
+  a.back { font: 400 26px/1 var(--serif); text-decoration: none; padding: 4px 8px 4px 0; }
   .meta span { display: block; }
   .rules { font-size: 16px; color: var(--muted); margin: 14px 0 16px; }
   .rules strong { color: var(--text); }
@@ -608,7 +609,7 @@ function renderPoll(p) {
 
   const header = `
     <div class="poll-top">
-      <a href="#/" class="small">← All votes</a>
+      <a href="#/" class="back" aria-label="Back to all votes" title="All votes">←</a>
       <div class="menu">
         <button type="button" class="kebab" id="menuBtn" aria-label="Vote options" aria-haspopup="true" aria-expanded="false">⋮</button>
         <div class="menu-list" id="menuList" role="menu" hidden>
