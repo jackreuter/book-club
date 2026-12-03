@@ -448,7 +448,9 @@ function renderForm(poll, bookNo) {
   const DRAFT_KEY = 'bookclub-draft';
   let restored = null;
   if (!editing) { try { restored = JSON.parse(localStorage.getItem(DRAFT_KEY)); } catch {} }
-  const blank = () => ({ id: uid(), book: '', summary: '', why: '', submittedBy: me, open: true });
+  // One book per person: a new book defaults to you, or the first member without a book yet.
+  const taken = (except) => new Set(options.filter(o => o.id !== except).map(o => o.submittedBy));
+  const blank = () => { const t = taken(); return { id: uid(), book: '', summary: '', why: '', submittedBy: [me, ...members].find(m => !t.has(m)) || '', open: true }; };
   const base = poll || restored || {
     title: '', deadline: new Date(Date.now() + 7 * 86400000).toISOString(), options: [blank()],
   };
@@ -456,7 +458,12 @@ function renderForm(poll, bookNo) {
   let options = base.options.map(o => ({ ...o, open: editing ? false : !!o.open }));
   const back = editing ? `#/poll/${poll.id}` : '#/';
 
-  const memberOpts = sel => members.map(m => `<option ${m === sel ? 'selected' : ''}>${esc(m)}</option>`).join('');
+  // Members who already have a book are struck through (combining strikethrough shows in native pickers too).
+  const strike = t => [...t].map(c => c + '\u0336').join('');
+  const memberOpts = (sel, id) => { const t = taken(id); return members.map(m => {
+    const used = t.has(m) && m !== sel;
+    return `<option value="${esc(m)}" ${m === sel ? 'selected' : ''} ${used ? 'disabled' : ''}>${esc(used ? strike(m) : m)}</option>`;
+  }).join(''); };
   const rowHtml = o => `
     <div class="option-row" data-id="${esc(o.id)}">
       ${o.cover ? coverImg(o, 'sm') : '<span class="cover sm blank"></span>'}
@@ -477,7 +484,7 @@ function renderForm(poll, bookNo) {
             <div class="suggest" hidden></div>
           </div>
         </div>
-        <div><label>Submitted by</label><select name="submittedBy">${memberOpts(o.submittedBy)}</select></div>
+        <div><label>Submitted by</label><select name="submittedBy">${memberOpts(o.submittedBy, o.id)}</select></div>
       </div>
       ${o.cover ? `<div class="cover-pick">${coverImg(o)}<button type="button" class="ghost small" data-uncover="${esc(o.id)}">remove cover</button></div>` : ''}
       <label>Summary</label><textarea name="summary" placeholder="1-2 sentence summary">${esc(o.summary)}</textarea>
@@ -538,6 +545,7 @@ function renderForm(poll, bookNo) {
   app.querySelector('#add').onclick = () => {
     sync();
     for (const o of options) if (o.open && !collapse(o.id)) return;
+    if (taken().size >= members.length) return alert('Everyone already has a book in this vote.');
     options.push(blank());
     paint();
     app.querySelector('.option-editor [name=book]').focus();

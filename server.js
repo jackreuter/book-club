@@ -91,6 +91,7 @@ function cleanOptions(raw, existing = []) {
     .filter(o => o.book);
   if (opts.length < 2) throw httpError(400, 'Add at least two books');
   if (opts.some(o => !o.submittedBy)) throw httpError(400, 'Every book needs a member as submitter');
+  if (new Set(opts.map(o => o.submittedBy)).size < opts.length) throw httpError(400, 'One book per person');
   return opts;
 }
 
