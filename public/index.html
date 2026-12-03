@@ -198,8 +198,7 @@
   .poll-top + .meta { padding-left: 32px; }
   a.back { flex: none; width: 26px; font: 400 26px/1 var(--serif); text-decoration: none; padding: 4px 0; }
   .meta span { display: block; }
-  .rules { font-size: 16px; color: var(--muted); margin: 14px 0 16px; }
-  .rules strong { color: var(--text); }
+  .meta + .card.brow { margin-top: 16px; }
   .cover.xs { width: 36px; }
   .cover.xs.blank { display: inline-block; background: none; box-shadow: none; border: 1px dashed var(--rule); }
   .card.brow { padding: 10px 12px; margin-bottom: 10px; }
@@ -687,7 +686,6 @@ function ballotHtml(p) {
   }).join('');
   const left = required - spent;
   return `
-    <p class="rules">Place <strong>${required} votes</strong>, up to ${maxPerBook} per book, none on your own. Results unlock once you vote, and votes are final.</p>
     ${rows}
     <div class="tray">
       <div>
