@@ -192,8 +192,11 @@
   .read .no { font-size: 11px; letter-spacing: .14em; text-transform: uppercase; color: var(--accent); margin-top: 12px; }
   .read-title { font: 500 17px/1.2 var(--serif); margin-top: 2px; }
   .read .small { font: italic 15px var(--serif); }
-  .poll-top { display: flex; align-items: center; justify-content: space-between; margin: -6px 0 4px; }
-  a.back { font: 400 26px/1 var(--serif); text-decoration: none; padding: 4px 8px 4px 0; }
+  /* ← Title ⋮ on one row; the details line up under the title. */
+  .poll-top { display: flex; align-items: center; gap: 6px; margin: -4px 0 4px; }
+  .poll-top h1 { flex: 1; min-width: 0; margin: 0; }
+  .poll-top + .meta { padding-left: 32px; }
+  a.back { flex: none; width: 26px; font: 400 26px/1 var(--serif); text-decoration: none; padding: 4px 0; }
   .meta span { display: block; }
   .rules { font-size: 16px; color: var(--muted); margin: 14px 0 16px; }
   .rules strong { color: var(--text); }
@@ -610,6 +613,7 @@ function renderPoll(p) {
   const header = `
     <div class="poll-top">
       <a href="#/" class="back" aria-label="Back to all votes" title="All votes">←</a>
+      <h1>${esc(p.title)}</h1>
       <div class="menu">
         <button type="button" class="kebab" id="menuBtn" aria-label="Vote options" aria-haspopup="true" aria-expanded="false">⋮</button>
         <div class="menu-list" id="menuList" role="menu" hidden>
@@ -618,10 +622,9 @@ function renderPoll(p) {
         </div>
       </div>
     </div>
-    <h1>${esc(p.title)}</h1>
     <div class="small muted meta">
       <span>${p.closed ? `Closed ${fmtDate(p.deadline)}` : `Closes ${fmtDate(p.deadline)} · <strong>${timeLeft(p.deadline)}</strong>`}</span>
-      <span>${p.voters.length}/${members.length} voted · created by ${esc(p.createdBy)}</span>
+      <span>${p.voters.length}/${members.length} voted</span>
     </div>`;
 
   let body;
