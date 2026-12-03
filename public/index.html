@@ -652,7 +652,7 @@ function renderPoll(p) {
 
   let body;
   if (p.closed) body = `<div class="banner lock">Voting is locked. Final results below.</div>` + resultsHtml(p, book, notVoted);
-  else if (p.voted) body = `<div class="banner ok">✓ Your vote is in. Here's how it's looking so far — results lock ${fmtDate(p.deadline)}.</div>`
+  else if (p.voted) body = `<div class="banner ok">Your votes are in ✓</div>`
     + resultsHtml(p, book, notVoted) + myBallotHtml(p, book);
   else body = ballotHtml(p);
   app.innerHTML = header + body;
