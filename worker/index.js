@@ -7,6 +7,7 @@ import { DurableObject } from 'cloudflare:workers';
 
 const TOTAL_VOTES = 10;
 const MAX_PER_BOOK = 5;
+const MIN_BOOKS = 3;          // votes must be spread over at least this many books
 // Only Open Library cover images, so a book can't point the page at an arbitrary URL.
 const COVER_URL = /^https:\/\/covers\.openlibrary\.org\/b\/id\/\d+-[SML]\.jpg$/;
 const DEFAULT_MEMBERS = ['JC', 'Lee', 'Jack', 'Furf', 'Cameron', 'Stacks', 'Bucci', 'Dacher'];
@@ -189,6 +190,7 @@ export class Club extends DurableObject {
         }
         const need = requiredVotes(p, who);
         if (sum(ballot) !== need) throw httpError(400, `Place exactly ${need} votes`);
+        if (Object.keys(ballot).length < minBooks(p, who)) throw httpError(400, `Spread your votes over at least ${minBooks(p, who)} books`);
         p.ballots[who] = ballot; this.save();
         return send(200, view(p, who, { full: true }));
       }
@@ -201,6 +203,8 @@ export class Club extends DurableObject {
 /* ---------- Domain ---------- */
 const eligibleCount = (p, who) => p.options.filter(o => o.submittedBy !== who).length;
 const requiredVotes = (p, who) => Math.min(TOTAL_VOTES, eligibleCount(p, who) * MAX_PER_BOOK);
+// With fewer eligible books than MIN_BOOKS, you just vote for all of them.
+const minBooks = (p, who) => Math.min(MIN_BOOKS, eligibleCount(p, who));
 
 function tally(p) {
   const rows = p.options.map(o => {
@@ -223,7 +227,7 @@ function view(p, me, { full }) {
     id: p.id, title: p.title, deadline: p.deadline, createdBy: p.createdBy, createdAt: p.createdAt,
     closed, voted, optionCount: p.options.length,
     voters: Object.keys(p.ballots),           // who has voted (not how) is always visible
-    rules: { total: TOTAL_VOTES, maxPerBook: MAX_PER_BOOK, required: me ? requiredVotes(p, me) : TOTAL_VOTES },
+    rules: { total: TOTAL_VOTES, maxPerBook: MAX_PER_BOOK, required: me ? requiredVotes(p, me) : TOTAL_VOTES, minBooks: me ? minBooks(p, me) : MIN_BOOKS },
   };
   if (canSeeResults) out.results = tally(p);
   if (full) {

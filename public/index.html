@@ -656,7 +656,8 @@ function renderPoll(p) {
 function ballotHtml(p) {
   const { total, maxPerBook, required } = p.rules;
   const spent = sum(draft);
-  const eligible = p.options.filter(o => o.submittedBy !== me).length;
+  const left = required - spent;
+  const moreBooks = booksStillNeeded(p);
   // One compact row per book; tap the title to see the summary and pitch.
   const rows = p.options.map(o => {
     const mine = o.submittedBy === me;
@@ -675,7 +676,7 @@ function ballotHtml(p) {
         <div class="stepper">
           <button data-minus="${esc(o.id)}" ${n <= 0 ? 'disabled' : ''} aria-label="Remove a vote from ${esc(title)}">−</button>
           <span class="count">${n}</span>
-          <button data-plus="${esc(o.id)}" ${n >= maxPerBook || spent >= required ? 'disabled' : ''} aria-label="Add a vote to ${esc(title)}">+</button>
+          <button data-plus="${esc(o.id)}" ${canAdd(p, o.id) ? '' : 'disabled'} aria-label="Add a vote to ${esc(title)}">+</button>
         </div>`}
       </div>
       ${open ? `<div class="brow-more">
@@ -684,16 +685,25 @@ function ballotHtml(p) {
       </div>` : ''}
     </div>`;
   }).join('');
-  const left = required - spent;
   return `
     ${rows}
     <div class="tray">
       <div>
         <div class="tokens">${Array.from({ length: required }, (_, i) => `<span class="token ${i < spent ? 'spent' : ''}"></span>`).join('')}</div>
-        <div class="small muted" style="margin-top:4px">${left ? `${plural(left, 'vote')} left` : 'All votes placed'}</div>
+        <div class="small muted" style="margin-top:4px">${left ? `${plural(left, 'vote')} left${moreBooks ? ` · ${moreBooks} more ${moreBooks === 1 ? 'book' : 'books'}` : ''}` : 'All votes placed'}</div>
       </div>
-      <button class="primary" id="submit" ${left === 0 && required > 0 ? '' : 'disabled'}>Submit vote</button>
+      <button class="primary" id="submit" ${left === 0 && required > 0 && !moreBooks ? '' : 'disabled'}>Submit vote</button>
     </div>`;
+}
+
+// Ballot rules: `required` votes, at most maxPerBook on a book, spread over at least minBooks books.
+const booksStillNeeded = p => Math.max(0, (p.rules.minBooks || 1) - Object.keys(draft).length);
+// Adding a vote is allowed unless it would leave too few votes to reach the minimum number of books.
+function canAdd(p, id) {
+  const { maxPerBook, required } = p.rules;
+  const n = draft[id] || 0, left = required - sum(draft);
+  if (n >= maxPerBook || left <= 0) return false;
+  return n === 0 || left - 1 >= booksStillNeeded(p);
 }
 
 function wireBallot(p) {
@@ -701,7 +711,7 @@ function wireBallot(p) {
   app.querySelectorAll('[data-plus],[data-minus]').forEach(btn => btn.onclick = () => {
     const id = btn.dataset.plus || btn.dataset.minus;
     const n = draft[id] || 0;
-    if (btn.dataset.plus && n < maxPerBook && sum(draft) < required) draft[id] = n + 1;
+    if (btn.dataset.plus && canAdd(p, id)) draft[id] = n + 1;
     if (btn.dataset.minus && n > 0) draft[id] = n - 1;
     if (!draft[id]) delete draft[id];
     const y = window.scrollY; renderPoll(p); window.scrollTo(0, y);
