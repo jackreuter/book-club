@@ -143,6 +143,7 @@ export class Club extends DurableObject {
       if (parts.length === 2 && m === 'PUT') {
         const who = this.requireMember(req);
         if (isClosed(p)) throw httpError(409, 'Voting is closed — this vote is locked');
+        if (Object.keys(p.ballots).length) throw httpError(409, 'People have voted, so this vote is locked. Reset votes to edit it.');
         const body = await readJson(req);
         const title = String(body.title || '').trim().slice(0, 120);
         if (!title) throw httpError(400, 'Title required');
@@ -165,6 +166,13 @@ export class Club extends DurableObject {
         this.requireMember(req);
         db.polls = db.polls.filter(x => x.id !== p.id); this.save();
         return send(200, { ok: true });
+      }
+
+      if (parts[2] === 'reset' && m === 'POST') {
+        const who = this.requireMember(req);
+        if (isClosed(p)) throw httpError(409, 'Voting is closed — reopen it before resetting votes');
+        p.ballots = {}; this.save();
+        return send(200, view(p, who, { full: true }));
       }
 
       if (parts[2] === 'reopen' && m === 'POST') {
