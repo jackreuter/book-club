@@ -206,6 +206,10 @@
   }
   .menu-list a:hover, .menu-list button:hover { background: var(--accent-soft); color: var(--accent); }
   .menu-list .danger, .menu-list .danger:hover { color: var(--danger); }
+  .shelf { display: grid; grid-template-columns: repeat(auto-fill, minmax(118px, 1fr)); gap: 22px 18px; }
+  .read .cover { width: 100%; }
+  .read .no { font: 400 11px var(--mono); letter-spacing: .14em; text-transform: uppercase; color: var(--accent); margin-top: 10px; }
+  .read-title { font: 500 17px/1.2 var(--serif); margin-top: 2px; }
   .cover-pick { display: flex; align-items: center; gap: 10px; margin-top: 14px; }
 </style>
 </head>
@@ -265,6 +269,15 @@ const toLocalInput = iso => {
 };
 const uid = () => 'new-' + Math.random().toString(36).slice(2, 10);
 const coverImg = (o, cls = '') => o?.cover ? `<img class="cover ${cls}" src="${esc(o.cover)}" alt="" loading="lazy">` : '';
+
+/* ---------- What we've read so far (fixed; not editable from the site) ---------- */
+const PAST_READS = [
+  { title: 'The Odyssey', author: 'Homer, trans. Robert Fagles', cover: 'https://covers.openlibrary.org/b/id/99935-M.jpg' },
+  { title: 'CivilWarLand in Bad Decline', author: 'George Saunders', cover: 'https://covers.openlibrary.org/b/id/8296422-M.jpg' },
+  { title: 'The Picture of Dorian Gray', author: 'Oscar Wilde', cover: 'https://covers.openlibrary.org/b/id/15259210-M.jpg' },
+  { title: 'The Elementary Particles', author: 'Michel Houellebecq', cover: 'https://covers.openlibrary.org/b/id/229694-M.jpg' },
+  { title: 'Angle of Repose', author: 'Wallace Stegner', cover: 'https://covers.openlibrary.org/b/id/96450-M.jpg' },
+];
 
 /* ---------- Book search (Open Library: free, no key) ---------- */
 async function searchBooks(q) {
@@ -364,8 +377,14 @@ function renderList(polls) {
     </div>
     <h2>Open</h2>
     ${open.length ? open.map(card).join('') : '<div class="empty">No open votes. Start one!</div>'}
-    <h2>Closed</h2>
-    ${closed.length ? closed.map(card).join('') : '<div class="empty">Nothing yet.</div>'}`;
+    <h2>Our reads</h2>
+    <div class="shelf">${PAST_READS.map((b, i) => `<div class="read">
+      <img class="cover" src="${b.cover}" alt="" loading="lazy">
+      <div class="no">No. ${i + 1}</div>
+      <div class="read-title">${esc(b.title)}</div>
+      <div class="small muted">${esc(b.author)}</div>
+    </div>`).join('')}</div>
+    ${closed.length ? `<h2>Closed votes</h2>${closed.map(card).join('')}` : ''}`;
 }
 
 /* ---------- Create / Edit ---------- */
