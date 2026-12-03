@@ -439,10 +439,12 @@ function renderList(polls) {
 /* ---------- Create / Edit ---------- */
 function renderForm(poll, bookNo) {
   const editing = !!poll;
-  if (editing && (poll.closed || poll.voters.length)) {
-    app.innerHTML = `<div class="banner lock">${poll.closed ? "This vote is closed and can't be edited." : 'People have voted, so this vote is locked. Reset votes to edit it.'}</div><a href="#/poll/${poll.id}">← Back</a>`;
+  if (editing && poll.closed) {
+    app.innerHTML = `<div class="banner lock">This vote is closed and can't be edited.</div><a href="#/poll/${poll.id}">← Back</a>`;
     return;
   }
+  // After the first ballot the list of books is fixed; details and the deadline can still change.
+  const locked = editing && poll.voters.length > 0;
   // A new vote's draft is kept in this browser as you go, so you can add books over several sittings.
   const DRAFT_KEY = 'bookclub-draft';
   let restored = null;
@@ -471,11 +473,11 @@ function renderForm(poll, bookNo) {
         <div class="small muted">submitted by ${esc(o.submittedBy)}${o.summary || o.why ? '' : ' · no pitch yet'}</div>
       </div>
       <button type="button" class="ghost" data-edit="${esc(o.id)}">edit</button>
-      ${options.length > 1 ? `<button type="button" class="ghost" data-remove="${esc(o.id)}" title="Remove book" aria-label="Remove ${esc(o.book)}">✕</button>` : ''}
+      ${options.length > 1 && !locked ? `<button type="button" class="ghost" data-remove="${esc(o.id)}" title="Remove book" aria-label="Remove ${esc(o.book)}">✕</button>` : ''}
     </div>`;
   const editorHtml = (o, i) => `
     <div class="card option-editor" data-id="${esc(o.id)}">
-      ${options.length > 1 ? `<button type="button" class="ghost remove" data-remove="${esc(o.id)}" title="Remove book">✕</button>` : ''}
+      ${options.length > 1 && !locked ? `<button type="button" class="ghost remove" data-remove="${esc(o.id)}" title="Remove book">✕</button>` : ''}
       <div class="grid2">
         <div><label>Book</label>
           <div class="book-search">
@@ -483,7 +485,7 @@ function renderForm(poll, bookNo) {
             <div class="suggest" hidden></div>
           </div>
         </div>
-        <div><label>Submitted by</label><select name="submittedBy">${memberOpts(o.submittedBy, o.id)}</select></div>
+        <div><label>Submitted by</label><select name="submittedBy" ${locked ? 'disabled' : ''}>${memberOpts(o.submittedBy, o.id)}</select></div>
       </div>
       ${o.cover ? `<div class="cover-pick">${coverImg(o)}<button type="button" class="ghost small" data-uncover="${esc(o.id)}">remove cover</button></div>` : ''}
       <label>Summary</label><textarea name="summary" placeholder="1-2 sentence summary">${esc(o.summary)}</textarea>
@@ -520,6 +522,7 @@ function renderForm(poll, bookNo) {
   app.innerHTML = `
     <a href="${back}" class="small">← Back</a>
     <h1 style="margin-top:8px">${editing ? `Edit ${esc(poll.title)}` : `Book ${bookNo}`}</h1>
+    ${locked ? '<div class="banner warn">People have voted, so you can change the deadline and book details but not add or remove books. Reset votes to change the list.</div>' : ''}
     ${restored ? '<div class="banner ok">Picked up your draft where you left off. <button type="button" class="link" id="discard">Start over</button></div>' : ''}
     <form id="f">
       <div class="grid2">
@@ -527,7 +530,7 @@ function renderForm(poll, bookNo) {
       </div>
       <h2>Books</h2>
       <div id="options"></div>
-      <button type="button" id="add">+ Add a book</button>
+      ${locked ? '' : '<button type="button" id="add">+ Add a book</button>'}
       <div class="row" style="margin-top:28px;justify-content:flex-end">
         <a class="btn" href="${back}">Cancel</a>
         <button class="primary" type="submit">${editing ? 'Save changes' : 'Create vote'}</button>
@@ -540,7 +543,7 @@ function renderForm(poll, bookNo) {
     clearDraft(); renderForm(null, bookNo);
   });
   app.querySelector('#f').addEventListener('input', () => { sync(); saveDraft(); });
-  app.querySelector('#add').onclick = () => {
+  if (!locked) app.querySelector('#add').onclick = () => {
     sync();
     for (const o of options) if (o.open && !collapse(o.id)) return;
     if (taken().size >= members.length) return alert('Everyone already has a book in this vote.');
@@ -641,7 +644,7 @@ function renderPoll(p) {
       <div class="menu">
         <button type="button" class="kebab" id="menuBtn" aria-label="Vote options" aria-haspopup="true" aria-expanded="false">⋮</button>
         <div class="menu-list" id="menuList" role="menu" hidden>
-          ${!p.closed ? `${p.voters.length ? '<button role="menuitem" id="reset">Reset votes…</button>' : `<a role="menuitem" href="#/edit/${p.id}">Edit vote</a>`}<button role="menuitem" id="closeNow">Close voting now…</button>` : '<button role="menuitem" id="reopen">Reopen voting…</button>'}
+          ${!p.closed ? `<a role="menuitem" href="#/edit/${p.id}">Edit vote</a>${p.voters.length ? '<button role="menuitem" id="reset">Reset votes…</button>' : ''}<button role="menuitem" id="closeNow">Close voting now…</button>` : '<button role="menuitem" id="reopen">Reopen voting…</button>'}
           <button role="menuitem" class="danger" id="del">Delete vote…</button>
         </div>
       </div>

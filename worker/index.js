@@ -143,12 +143,15 @@ export class Club extends DurableObject {
       if (parts.length === 2 && m === 'PUT') {
         const who = this.requireMember(req);
         if (isClosed(p)) throw httpError(409, 'Voting is closed — this vote is locked');
-        if (Object.keys(p.ballots).length) throw httpError(409, 'People have voted, so this vote is locked. Reset votes to edit it.');
         const body = await readJson(req);
         const title = String(body.title || '').trim().slice(0, 120);
         if (!title) throw httpError(400, 'Title required');
         const deadline = parseDeadline(body.deadline);
         const options = this.cleanOptions(body.options, p.options);
+        // Once people have voted, details and the deadline can change but the set of books (and who pitched them) can't.
+        if (Object.keys(p.ballots).length && (options.length !== p.options.length
+            || p.options.some(o => !options.find(x => x.id === o.id && x.submittedBy === o.submittedBy))))
+          throw httpError(409, "People have voted, so books can't be added, removed or reassigned. Reset votes first.");
         // Drop votes for removed books, or votes someone now has on their own book.
         for (const [voter, b] of Object.entries(p.ballots)) {
           for (const oid of Object.keys(b)) {
