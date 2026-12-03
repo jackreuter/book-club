@@ -15,7 +15,8 @@
     --bg: #f3ecdc;
     --surface: #f7f1e3;
     --surface-2: #e9dfc6;
-    --field: #fffbf2;
+    --field: #fbf8f1;
+    --card: #ffffff;
     --text: #1f1b14;
     --muted: #6e6450;
     --border: #b3a68a;
@@ -62,7 +63,7 @@
 
   /* An ASCII box: dashed edges with + at each corner. */
   .card {
-    position: relative; background: transparent; border: 1px dashed var(--border);
+    position: relative; background: var(--card); border: 1px dashed var(--border);
     padding: 18px 20px; margin-bottom: 18px;
   }
   .card::before {
@@ -187,7 +188,7 @@
   .suggest .msg { padding: 10px; font-size: 13px; color: var(--muted); font-style: italic; }
   .option-row {
     display: flex; align-items: center; gap: 12px; padding: 8px 10px 8px 12px; margin-bottom: 10px;
-    border: 1px dashed var(--border);
+    border: 1px dashed var(--border); background: var(--card);
   }
   .option-row .grow { flex: 1; min-width: 0; }
   .option-row .row-title { font: 500 18px/1.25 var(--serif); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
