@@ -707,7 +707,7 @@ function ballotHtml(p) {
         ${o.cover ? coverImg(o, 'xs') : '<span class="cover xs blank"></span>'}
         <button type="button" class="brow-info" data-toggle="${esc(o.id)}" aria-expanded="${open}" aria-label="${esc(title)}${hasPitch ? (open ? ': hide pitch' : ': show pitch') : ''}" ${hasPitch ? '' : 'disabled'}>
           <span class="brow-title">${esc(title)}</span>
-          ${author ? `<span class="brow-sub"><span class="au">${esc(author)}</span></span>` : ''}
+          <span class="brow-sub">${author ? `<span class="au">${esc(author)}</span> · ` : ''}${esc(o.submittedBy)}</span>
         </button>
         ${mine ? '<span class="mine-note">your pick</span>' : `
         <div class="stepper">
@@ -789,7 +789,7 @@ function resultsHtml(p, book, notVoted) {
     ${p.closed && !winners.length ? '<div class="empty">Nobody voted.</div>' : ''}
     <div class="card">
       ${rows.map(r => { const o = book(r.optionId); return `<div class="result ${p.closed && r.winner ? 'winner' : ''}">
-        <div class="spread" style="flex-wrap:nowrap"><div class="row" style="flex-wrap:nowrap;align-items:flex-start;min-width:0">${coverImg(o, 'sm')}<div class="result-book">${bookHtml(o)}</div></div>
+        <div class="spread" style="flex-wrap:nowrap"><div class="row" style="flex-wrap:nowrap;align-items:flex-start;min-width:0">${coverImg(o, 'sm')}<div class="result-book">${bookHtml(o, esc(o.submittedBy))}</div></div>
         <div class="pts-col"><span class="pts">${r.points}</span> <span class="small muted">pts</span><div class="small muted">${plural(r.voters, 'voter')}</div></div></div>
         <div class="bar-track"><div class="bar" style="width:${(r.points / max) * 100}%"></div></div>
       </div>`; }).join('')}
