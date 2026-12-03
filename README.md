@@ -1,7 +1,8 @@
 # Book Club Vote
 
 Pick the next book. Anyone can start a vote with a closing time and a list of books
-(title, summary, why, who submitted it). Everyone gets **10 votes**, at most **5 per book**, spread over at least **3 books**,
+(title, summary, why, who submitted it). By default everyone gets **10 votes**, at most **5 per book**, spread over at least **3 books**
+(each vote can set its own numbers, which lock once anyone has voted),
 and **can't vote for their own book**. Results stay hidden until you've voted, and lock
 when the deadline hits.
 
@@ -26,9 +27,9 @@ npm run dev        # same, restarts on file changes
 
 | Rule | Where it's enforced |
 | --- | --- |
-| Exactly 10 votes (or 5 × eligible books if fewer) | `POST /api/polls/:id/ballot` |
-| ≤ 5 per book, none on your own | same |
-| Spread over at least 3 books (or all eligible books if fewer) | same |
+| Exactly the vote's total (default 10; less if there aren't enough eligible books) | `POST /api/polls/:id/ballot` |
+| ≤ max per book (default 5), none on your own | same |
+| Spread over at least the minimum books (default 3, or all eligible books if fewer) | same |
 | One ballot per person, final once submitted | same |
 | Results hidden until you vote | `view()` strips `results` from the response |
 | Who-voted-for-what only after close | `view()` only includes `ballots` when closed |

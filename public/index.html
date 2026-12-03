@@ -101,6 +101,8 @@
   .field-label { margin: 14px 0 0; }
   .field-label + div { font-size: 17px; line-height: 1.45; }
   .grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+  .grid3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; margin-top: 4px; }
+  .grid3 input { text-align: center; }
   @media (max-width: 560px) { .grid2 { grid-template-columns: 1fr; } }
 
   .pill { display: inline-block; font-size: 12px; color: var(--muted); letter-spacing: .02em; }
@@ -304,6 +306,8 @@ const splitBook = b => { const [title, ...rest] = String(b || '').split(' — ')
 const bookHtml = (o, note = '') => { const { title, author } = splitBook(o?.book); const parts = [author && `<span class="au">${esc(author)}</span>`, note].filter(Boolean); return `<span class="bt">${esc(title)}</span>${parts.length ? `<span class="ba">${parts.join(' · ')}</span>` : ''}`; };
 const coverImg = (o, cls = '') => o?.cover ? `<img class="cover ${cls}" src="${esc(o.cover)}" alt="" loading="lazy">` : '';
 
+const DEFAULT_RULES = { total: 10, maxPerBook: 5, minBooks: 3 };
+
 /* ---------- What we've read so far, oldest first (fixed; not editable from the site) ---------- */
 const PAST_READS = [
   { title: 'The Odyssey', author: 'Homer', cover: 'https://covers.openlibrary.org/b/id/99935-M.jpg' },
@@ -450,14 +454,22 @@ function renderForm(poll, bookNo) {
   let restored = null;
   if (!editing) { try { restored = JSON.parse(localStorage.getItem(DRAFT_KEY)); } catch {} }
   // One book per person: a new book defaults to you, or the first member without a book yet.
+  let options = [];
   const taken = (except) => new Set(options.filter(o => o.id !== except).map(o => o.submittedBy));
   const blank = () => { const t = taken(); return { id: uid(), book: '', summary: '', why: '', submittedBy: [me, ...members].find(m => !t.has(m)) || '', open: true }; };
   const base = poll || restored || {
-    title: '', deadline: new Date(Date.now() + 7 * 86400000).toISOString(), options: [blank()],
+    title: '', deadline: new Date(Date.now() + 7 * 86400000).toISOString(), options: [blank()], rules: DEFAULT_RULES,
   };
   // Saved books show as slim rows; only the one you're working on is expanded.
-  let options = base.options.map(o => ({ ...o, open: editing ? false : !!o.open }));
+  options = base.options.map(o => ({ ...o, open: editing ? false : !!o.open }));
   const back = editing ? `#/poll/${poll.id}` : '#/';
+  // Voting rules: set per vote, fixed once anyone has voted.
+  const rules0 = { ...DEFAULT_RULES, ...(editing ? poll.settings : base.rules) };
+  const readRules = () => {
+    const f = app.querySelector('#f');
+    if (!f || locked) return rules0;
+    return { total: Number(f.total.value), maxPerBook: Number(f.maxPerBook.value), minBooks: Number(f.minBooks.value) };
+  };
 
   // Members who already have a book are struck through (combining strikethrough shows in native pickers too).
   const strike = t => [...t].map(c => c + '\u0336').join('');
@@ -502,7 +514,7 @@ function renderForm(poll, bookNo) {
   const saveDraft = () => {
     if (editing) return;
     const f = app.querySelector('#f');
-    const draft = { deadline: new Date(f.deadline.value || Date.now()).toISOString(), options };
+    const draft = { deadline: new Date(f.deadline.value || Date.now()).toISOString(), options, rules: readRules() };
     const touched = options.some(o => o.book.trim() || o.summary.trim() || o.why.trim());
     if (!touched) return clearDraft(); // nothing typed yet: don't offer an empty draft back
     try { localStorage.setItem(DRAFT_KEY, JSON.stringify(draft)); } catch {}
@@ -522,11 +534,16 @@ function renderForm(poll, bookNo) {
   app.innerHTML = `
     <a href="${back}" class="small">← Back</a>
     <h1 style="margin-top:8px">${editing ? `Edit ${esc(poll.title)}` : `Book ${bookNo}`}</h1>
-    ${locked ? '<div class="banner warn">People have voted, so you can change the deadline and book details but not add or remove books. Reset votes to change the list.</div>' : ''}
+    ${locked ? '<div class="banner warn">People have voted, so you can change the deadline and book details but not the books or the voting rules. Reset votes to change those.</div>' : ''}
     ${restored ? '<div class="banner ok">Picked up your draft where you left off. <button type="button" class="link" id="discard">Start over</button></div>' : ''}
     <form id="f">
       <div class="grid2">
         <div><label>Voting closes</label><input name="deadline" type="datetime-local" required value="${toLocalInput(base.deadline)}"></div>
+      </div>
+      <div class="grid3">
+        <div><label>Votes each</label><input name="total" type="number" inputmode="numeric" min="1" max="100" required value="${rules0.total}" ${locked ? 'disabled' : ''}></div>
+        <div><label>Max per book</label><input name="maxPerBook" type="number" inputmode="numeric" min="1" max="100" required value="${rules0.maxPerBook}" ${locked ? 'disabled' : ''}></div>
+        <div><label>Min books</label><input name="minBooks" type="number" inputmode="numeric" min="1" max="100" required value="${rules0.minBooks}" ${locked ? 'disabled' : ''}></div>
       </div>
       <h2>Books</h2>
       <div id="options"></div>
@@ -621,7 +638,7 @@ function renderForm(poll, bookNo) {
     if (busy) return;
     sync();
     const fd = new FormData(e.target);
-    const body = { title: editing ? poll.title : `Book ${bookNo}`, deadline: new Date(fd.get('deadline')).toISOString(), options: options.map(({ open, ...o }) => o) };
+    const body = { title: editing ? poll.title : `Book ${bookNo}`, deadline: new Date(fd.get('deadline')).toISOString(), options: options.map(({ open, ...o }) => o), rules: readRules() };
     busy = true;
     try {
       const p = editing ? await api('PUT', `/api/polls/${poll.id}`, body) : await api('POST', '/api/polls', body);
@@ -649,7 +666,8 @@ function renderPoll(p) {
         </div>
       </div>
     </div>
-    <div class="small muted meta">${p.closed ? `Closed ${shortDate(p.deadline)}` : `Closes ${shortDate(p.deadline)} · <strong>${timeLeft(p.deadline)}</strong>`}</div>`;
+    <div class="small muted meta">${p.closed ? `Closed ${shortDate(p.deadline)}` : `Closes ${shortDate(p.deadline)} · <strong>${timeLeft(p.deadline)}</strong>`}</div>
+    ${p.closed ? '' : `<div class="small muted meta">${plural(p.settings.total, 'vote')} each · max ${p.settings.maxPerBook} per book · at least ${plural(p.settings.minBooks, 'book')}</div>`}`;
 
   let body;
   if (p.closed) body = `<div class="banner lock">Voting is locked. Final results below.</div>` + resultsHtml(p, book, notVoted);

@@ -5,9 +5,8 @@
 
 import { DurableObject } from 'cloudflare:workers';
 
-const TOTAL_VOTES = 10;
-const MAX_PER_BOOK = 5;
-const MIN_BOOKS = 3;          // votes must be spread over at least this many books
+// Each vote carries its own rules (set when it's created); these are the defaults.
+const DEFAULT_RULES = { total: 10, maxPerBook: 5, minBooks: 3 };
 // Only Open Library cover images, so a book can't point the page at an arbitrary URL.
 const COVER_URL = /^https:\/\/covers\.openlibrary\.org\/b\/id\/\d+-[SML]\.jpg$/;
 const DEFAULT_MEMBERS = ['JC', 'Lee', 'Jack', 'Furf', 'Cameron', 'Stacks', 'Bucci', 'Dacher'];
@@ -132,7 +131,7 @@ export class Club extends DurableObject {
         if (!title) throw httpError(400, 'Title required');
         const deadline = parseDeadline(body.deadline);
         if (new Date(deadline) <= new Date()) throw httpError(400, 'Deadline must be in the future');
-        const p = { id: id(), title, deadline, createdBy: who, createdAt: new Date().toISOString(), options: this.cleanOptions(body.options), ballots: {} };
+        const p = { id: id(), title, deadline, createdBy: who, createdAt: new Date().toISOString(), options: this.cleanOptions(body.options), rules: cleanRules(body.rules), ballots: {} };
         db.polls.push(p); this.save();
         return send(201, view(p, who, { full: true }));
       }
@@ -152,6 +151,9 @@ export class Club extends DurableObject {
         if (Object.keys(p.ballots).length && (options.length !== p.options.length
             || p.options.some(o => !options.find(x => x.id === o.id && x.submittedBy === o.submittedBy))))
           throw httpError(409, "People have voted, so books can't be added, removed or reassigned. Reset votes first.");
+        const rules = cleanRules(body.rules, rulesOf(p));
+        if (Object.keys(p.ballots).length && !sameRules(rules, rulesOf(p)))
+          throw httpError(409, "People have voted, so the voting rules can't change. Reset votes first.");
         // Drop votes for removed books, or votes someone now has on their own book.
         for (const [voter, b] of Object.entries(p.ballots)) {
           for (const oid of Object.keys(b)) {
@@ -160,7 +162,7 @@ export class Club extends DurableObject {
           }
           if (!sum(b)) delete p.ballots[voter];
         }
-        Object.assign(p, { title, deadline, options });
+        Object.assign(p, { title, deadline, options, rules });
         this.save();
         return send(200, view(p, who, { full: true }));
       }
@@ -206,7 +208,7 @@ export class Club extends DurableObject {
           if (!n) continue;
           const o = p.options.find(x => x.id === oid);
           if (!o) throw httpError(400, 'Unknown book');
-          if (!Number.isInteger(n) || n < 0 || n > MAX_PER_BOOK) throw httpError(400, `0–${MAX_PER_BOOK} votes per book`);
+          if (!Number.isInteger(n) || n < 0 || n > rulesOf(p).maxPerBook) throw httpError(400, `0–${rulesOf(p).maxPerBook} votes per book`);
           if (o.submittedBy === who) throw httpError(400, "You can't vote for your own book");
           ballot[oid] = n;
         }
@@ -224,9 +226,24 @@ export class Club extends DurableObject {
 
 /* ---------- Domain ---------- */
 const eligibleCount = (p, who) => p.options.filter(o => o.submittedBy !== who).length;
-const requiredVotes = (p, who) => Math.min(TOTAL_VOTES, eligibleCount(p, who) * MAX_PER_BOOK);
-// With fewer eligible books than MIN_BOOKS, you just vote for all of them.
-const minBooks = (p, who) => Math.min(MIN_BOOKS, eligibleCount(p, who));
+const rulesOf = p => ({ ...DEFAULT_RULES, ...p.rules });
+const requiredVotes = (p, who) => Math.min(rulesOf(p).total, eligibleCount(p, who) * rulesOf(p).maxPerBook);
+// With fewer eligible books than the minimum, you just vote for all of them.
+const minBooks = (p, who) => Math.min(rulesOf(p).minBooks, eligibleCount(p, who));
+
+// Validate the rules a vote is created (or edited) with. Missing values fall back to the defaults.
+function cleanRules(raw = {}, current = DEFAULT_RULES) {
+  const int = (v, fallback, lo, hi, name) => {
+    const n = v === undefined || v === '' ? fallback : Number(v);
+    if (!Number.isInteger(n) || n < lo || n > hi) throw httpError(400, `${name} must be a whole number from ${lo} to ${hi}`);
+    return n;
+  };
+  const total = int(raw.total, current.total, 1, 100, 'Votes per person');
+  const maxPerBook = int(raw.maxPerBook, current.maxPerBook, 1, total, 'Max votes per book');
+  const minBooks = int(raw.minBooks, current.minBooks, 1, total, 'Minimum books');
+  return { total, maxPerBook, minBooks };
+}
+const sameRules = (a, b) => a.total === b.total && a.maxPerBook === b.maxPerBook && a.minBooks === b.minBooks;
 
 function tally(p) {
   const rows = p.options.map(o => {
@@ -249,7 +266,8 @@ function view(p, me, { full }) {
     id: p.id, title: p.title, deadline: p.deadline, createdBy: p.createdBy, createdAt: p.createdAt,
     closed, voted, optionCount: p.options.length,
     voters: Object.keys(p.ballots),           // who has voted (not how) is always visible
-    rules: { total: TOTAL_VOTES, maxPerBook: MAX_PER_BOOK, required: me ? requiredVotes(p, me) : TOTAL_VOTES, minBooks: me ? minBooks(p, me) : MIN_BOOKS },
+    rules: { ...rulesOf(p), required: me ? requiredVotes(p, me) : rulesOf(p).total, minBooks: me ? minBooks(p, me) : rulesOf(p).minBooks },
+    settings: rulesOf(p),                     // the vote's configured rules, unadjusted
   };
   if (canSeeResults) out.results = tally(p);
   if (full) {
