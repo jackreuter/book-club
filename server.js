@@ -72,7 +72,7 @@ function view(p, me, { full }) {
     out.myBallot = voted ? p.ballots[me] : null;
     if (closed) out.ballots = p.ballots;      // full breakdown only once locked
   } else if (closed) {
-    out.options = p.options.map(o => ({ id: o.id, book: o.book }));
+    out.options = p.options.map(o => ({ id: o.id, book: o.book, cover: o.cover }));
   }
   return out;
 }

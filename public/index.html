@@ -189,6 +189,9 @@
   .menu-list .danger, .menu-list .danger:hover { color: var(--danger); }
   .shelf { display: grid; grid-template-columns: repeat(auto-fill, minmax(118px, 1fr)); gap: 24px 18px; }
   .read .cover { width: 100%; }
+  .read .cover.blank { display: block; box-shadow: none; border: 1px dashed var(--rule); background: none; }
+  a.read { color: inherit; text-decoration: none; }
+  a.read:hover .read-title { color: var(--accent); }
   .read .no { font-size: 11px; letter-spacing: .14em; text-transform: uppercase; color: var(--accent); margin-top: 12px; }
   .read-title { font: 500 17px/1.2 var(--serif); margin-top: 2px; }
   .read .small { font: italic 15px var(--serif); }
@@ -310,6 +313,24 @@ const PAST_READS = [
   { title: 'Angle of Repose', author: 'Wallace Stegner', cover: 'https://covers.openlibrary.org/b/id/96450-M.jpg' },
 ];
 
+// The shelf: the fixed list above, then the winner of each closed vote, oldest first.
+// A new vote is named after the next slot on the shelf ("Book 6", "Book 7", ...).
+function shelfOf(polls) {
+  const closed = polls.filter(p => p.closed).sort((a, b) => new Date(a.deadline) - new Date(b.deadline));
+  const fromVotes = closed.map(p => {
+    const winners = (p.results || []).filter(r => r.winner).map(r => p.options.find(o => o.id === r.optionId)).filter(Boolean);
+    const first = splitBook(winners[0]?.book);
+    return {
+      title: winners.length ? winners.map(w => splitBook(w.book).title).join(' / ') : 'No votes cast',
+      author: winners.length > 1 ? 'Tie' : first.author,
+      cover: winners[0]?.cover || '',
+      href: `#/poll/${p.id}`,
+    };
+  });
+  return [...PAST_READS, ...fromVotes].map((b, i) => ({ ...b, n: i + 1 }));
+}
+const nextBookNumber = polls => shelfOf(polls).length + 1;
+
 /* ---------- Book search (Open Library: free, no key) ---------- */
 async function searchBooks(q) {
   const url = `https://openlibrary.org/search.json?q=${encodeURIComponent(q)}&limit=8&fields=title,author_name,cover_i,first_publish_year`;
@@ -337,12 +358,13 @@ async function route() {
   const [, page, id] = (location.hash || '#/').split('/');
   try {
     if (page === 'new') {
-      const running = (await api('GET', '/api/polls')).polls.find(p => !p.closed);
+      const { polls } = await api('GET', '/api/polls');
+      const running = polls.find(p => !p.closed);
       if (running) {
         app.innerHTML = `<div class="banner warn">There's already a vote running: <a href="#/poll/${running.id}">${esc(running.title)}</a>. Close it before starting a new one.</div>`;
         return;
       }
-      return renderForm();
+      return renderForm(null, nextBookNumber(polls));
     }
     if (page === 'edit') return renderForm(await api('GET', `/api/polls/${id}`));
     if (page === 'poll') return renderPoll(await api('GET', `/api/polls/${id}`));
@@ -384,7 +406,6 @@ function renderWho() {
 /* ---------- List ---------- */
 function renderList(polls) {
   const open = polls.filter(p => !p.closed).sort((a, b) => new Date(a.deadline) - new Date(b.deadline));
-  const closed = polls.filter(p => p.closed);
   const card = p => {
     const winners = p.closed && p.results ? p.results.filter(r => r.winner).map(r => splitBook(p.options.find(o => o.id === r.optionId)?.book).title) : [];
     return `<a class="card" href="#/poll/${p.id}">
@@ -407,17 +428,16 @@ function renderList(polls) {
     <h2 style="margin-top:8px">Current</h2>
     ${open.length ? open.map(card).join('') : `<div class="empty">No vote running.<div style="margin-top:12px"><a class="btn primary" href="#/new">+ New vote</a></div></div>`}
     <h2>Past</h2>
-    <div class="shelf">${PAST_READS.map((b, i) => ({ ...b, n: i + 1 })).reverse().map(b => `<div class="read">
-      <img class="cover" src="${b.cover}" alt="" loading="lazy">
+    <div class="shelf">${shelfOf(polls).reverse().map(b => `<${b.href ? `a href="${b.href}"` : 'div'} class="read">
+      ${b.cover ? `<img class="cover" src="${esc(b.cover)}" alt="" loading="lazy">` : '<span class="cover blank"></span>'}
       <div class="no">Book ${b.n}</div>
       <div class="read-title">${esc(b.title)}</div>
       <div class="small muted">${esc(b.author)}</div>
-    </div>`).join('')}</div>
-    ${closed.length ? `<h2>Closed votes</h2>${closed.map(card).join('')}` : ''}`;
+    </${b.href ? 'a' : 'div'}>`).join('')}</div>`;
 }
 
 /* ---------- Create / Edit ---------- */
-function renderForm(poll) {
+function renderForm(poll, bookNo) {
   const editing = !!poll;
   if (editing && poll.closed) {
     app.innerHTML = `<div class="banner lock">This vote is closed and can't be edited.</div><a href="#/poll/${poll.id}">← Back</a>`;
@@ -474,8 +494,8 @@ function renderForm(poll) {
   const saveDraft = () => {
     if (editing) return;
     const f = app.querySelector('#f');
-    const draft = { title: f.title.value, deadline: new Date(f.deadline.value || Date.now()).toISOString(), options };
-    const touched = draft.title.trim() || options.some(o => o.book.trim() || o.summary.trim() || o.why.trim());
+    const draft = { deadline: new Date(f.deadline.value || Date.now()).toISOString(), options };
+    const touched = options.some(o => o.book.trim() || o.summary.trim() || o.why.trim());
     if (!touched) return clearDraft(); // nothing typed yet: don't offer an empty draft back
     try { localStorage.setItem(DRAFT_KEY, JSON.stringify(draft)); } catch {}
   };
@@ -493,12 +513,11 @@ function renderForm(poll) {
 
   app.innerHTML = `
     <a href="${back}" class="small">← Back</a>
-    <h1 style="margin-top:8px">${editing ? 'Edit vote' : 'New vote'}</h1>
+    <h1 style="margin-top:8px">${editing ? `Edit ${esc(poll.title)}` : `Book ${bookNo}`}</h1>
     ${anyVotes ? '<div class="banner warn">People have already voted. Removing a book (or changing who submitted it) drops any votes that no longer fit the rules.</div>' : ''}
     ${restored ? '<div class="banner ok">Picked up your draft where you left off. <button type="button" class="link" id="discard">Start over</button></div>' : ''}
     <form id="f">
       <div class="grid2">
-        <div><label>Title</label><input name="title" required maxlength="120" value="${esc(base.title)}" placeholder="February 2027 pick"></div>
         <div><label>Voting closes</label><input name="deadline" type="datetime-local" required value="${toLocalInput(base.deadline)}"></div>
       </div>
       <h2>Books</h2>
@@ -513,7 +532,7 @@ function renderForm(poll) {
 
   app.querySelector('#discard')?.addEventListener('click', () => {
     if (!confirm('Throw away this draft and start a new vote from scratch?')) return;
-    clearDraft(); renderForm();
+    clearDraft(); renderForm(null, bookNo);
   });
   app.querySelector('#f').addEventListener('input', () => { sync(); saveDraft(); });
   app.querySelector('#add').onclick = () => {
@@ -593,7 +612,7 @@ function renderForm(poll) {
     if (busy) return;
     sync();
     const fd = new FormData(e.target);
-    const body = { title: fd.get('title'), deadline: new Date(fd.get('deadline')).toISOString(), options: options.map(({ open, ...o }) => o) };
+    const body = { title: editing ? poll.title : `Book ${bookNo}`, deadline: new Date(fd.get('deadline')).toISOString(), options: options.map(({ open, ...o }) => o) };
     busy = true;
     try {
       const p = editing ? await api('PUT', `/api/polls/${poll.id}`, body) : await api('POST', '/api/polls', body);
