@@ -692,7 +692,7 @@ function ballotHtml(p) {
     <div class="tray">
       <div>
         <div class="tokens">${Array.from({ length: required }, (_, i) => `<span class="token ${i < spent ? 'spent' : ''}"></span>`).join('')}</div>
-        <div class="small muted" style="margin-top:4px">${left ? `${plural(left, 'vote')} left` : 'All votes placed'}${required < total ? ` (only ${required} possible)` : ''}</div>
+        <div class="small muted" style="margin-top:4px">${left ? `${plural(left, 'vote')} left` : 'All votes placed'}</div>
       </div>
       <button class="primary" id="submit" ${left === 0 && required > 0 ? '' : 'disabled'}>Submit vote</button>
     </div>`;
