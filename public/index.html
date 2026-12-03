@@ -198,9 +198,9 @@
   /* ← Title ⋮ on one row; the details line up under the title. */
   .poll-top { display: flex; align-items: center; gap: 6px; margin: -4px 0 4px; }
   .poll-top h1 { flex: 1; min-width: 0; margin: 0; }
-  .poll-top + .meta { padding-left: 32px; }
-  a.back { flex: none; width: 26px; font: 400 26px/1 var(--serif); text-decoration: none; padding: 4px 0; }
-  .meta span { display: block; }
+  .poll-top h1 { font-size: 28px; }
+  .vcount { white-space: nowrap; flex: none; }
+  .meta { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; margin-top: 2px; }
   .meta + .card.brow { margin-top: 16px; }
   .cover.xs { width: 36px; }
   .cover.xs.blank { display: inline-block; background: none; box-shadow: none; border: 1px dashed var(--rule); }
@@ -223,6 +223,7 @@
     main { padding: 18px 14px 40px; }
     header.top { padding: 10px 14px; }
     h1 { font-size: 30px; }
+    .poll-top h1 { font-size: 25px; }
     h2 { margin: 30px 0 12px; }
     .card { padding: 14px 14px; }
     .brow-more { margin-left: 0; }
@@ -284,6 +285,7 @@ const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': 
 const sum = o => Object.values(o).reduce((a, b) => a + b, 0);
 const plural = (n, w) => `${n} ${w}${n === 1 ? '' : 's'}`;
 const fmtDate = iso => new Date(iso).toLocaleString(undefined, { weekday: 'short', month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' });
+const shortDate = iso => new Date(iso).toLocaleDateString(undefined, { month: 'short', day: 'numeric' });
 function timeLeft(iso) {
   let ms = new Date(iso) - Date.now();
   if (ms <= 0) return 'closing…';
@@ -628,8 +630,8 @@ function renderPoll(p) {
 
   const header = `
     <div class="poll-top">
-      <a href="#/" class="back" aria-label="Back to all votes" title="All votes">←</a>
       <h1>${esc(p.title)}</h1>
+      <span class="small muted vcount">${p.voters.length}/${members.length} voted</span>
       <div class="menu">
         <button type="button" class="kebab" id="menuBtn" aria-label="Vote options" aria-haspopup="true" aria-expanded="false">⋮</button>
         <div class="menu-list" id="menuList" role="menu" hidden>
@@ -638,10 +640,7 @@ function renderPoll(p) {
         </div>
       </div>
     </div>
-    <div class="small muted meta">
-      <span>${p.closed ? `Closed ${fmtDate(p.deadline)}` : `Closes ${fmtDate(p.deadline)} · <strong>${timeLeft(p.deadline)}</strong>`}</span>
-      <span>${p.voters.length}/${members.length} voted</span>
-    </div>`;
+    <div class="small muted meta">${p.closed ? `Closed ${shortDate(p.deadline)}` : `Closes ${shortDate(p.deadline)} · <strong>${timeLeft(p.deadline)}</strong>`}</div>`;
 
   let body;
   if (p.closed) body = `<div class="banner lock">Voting is locked. Final results below.</div>` + resultsHtml(p, book, notVoted);
