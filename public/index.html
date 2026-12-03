@@ -14,6 +14,7 @@
     --bg: #f3ecdc;
     --surface: #f7f1e3;
     --surface-2: #e9dfc6;
+    --field: #fffbf2;
     --text: #1f1b14;
     --muted: #6e6450;
     --border: #b3a68a;
@@ -31,6 +32,7 @@
       --bg: #0f0e0b;
       --surface: #14120e;
       --surface-2: #1e1b15;
+      --field: #1c1914;
       --text: #e9dfc7;
       --muted: #8f8571;
       --border: #4d4537;
@@ -46,8 +48,9 @@
   ::selection { background: var(--accent); color: var(--bg); }
   body {
     margin: 0; background: var(--bg); color: var(--text);
-    font: 15px/1.6 var(--mono);
+    font: 18px/1.5 var(--serif);
   }
+  header.top, h2, label, .small, .pill, .whoami, .stepper, table, .tray, .who-grid + .divider { font-family: var(--mono); }
   header.top {
     display: flex; align-items: center; justify-content: space-between; gap: 12px;
     padding: 14px 16px; border-bottom: 1px dashed var(--border); background: var(--bg);
@@ -69,7 +72,7 @@
   h2::after { content: ""; flex: 1; border-top: 1px dashed var(--border); }
   a { color: var(--accent); text-underline-offset: 3px; }
   .muted { color: var(--muted); }
-  .small { font-size: 13px; }
+  .small { font-size: 13px; line-height: 1.5; }
   .row { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
   .spread { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
 
@@ -100,25 +103,30 @@
   button.primary, .btn.primary { background: var(--accent); color: var(--bg); padding: 6px 10px; }
   button.primary::before, button.primary::after, .btn.primary::before, .btn.primary::after { color: var(--bg); opacity: .7; }
   button.primary:hover, .btn.primary:hover { color: var(--bg); box-shadow: var(--glow); }
+  button.outline { color: var(--accent); border: 1px solid var(--accent); padding: 5px 10px; }
+  button.outline:hover { background: var(--accent-soft); }
   button.danger { color: var(--danger); }
   button:disabled { opacity: .4; cursor: not-allowed; }
   button.link, button.ghost, .stepper button, .who-grid button, .suggest button { padding: 0; }
   button.link::before, button.link::after, button.ghost::before, button.ghost::after,
-  .stepper button::before, .stepper button::after, .who-grid button::before, .who-grid button::after,
+  .stepper button::before, .stepper button::after, button.kebab::before, button.kebab::after, .menu-list button::before, .menu-list button::after, .menu-list a::before, .menu-list a::after, .who-grid button::before, .who-grid button::after,
   .suggest button::before, .suggest button::after { content: none; }
-  button.link { color: var(--accent); font-weight: 400; font-size: inherit; text-decoration: underline; text-underline-offset: 3px; }
+  button.link { color: var(--accent); font-weight: 400; font-size: inherit; font-family: inherit; text-decoration: underline; text-underline-offset: 3px; }
   button.ghost { color: var(--muted); font-weight: 400; padding: 4px 6px; }
 
   input, textarea, select {
-    font: 15px var(--mono); color: var(--text); background: transparent; width: 100%;
-    border: 0; border-bottom: 1px dashed var(--border); border-radius: 0; padding: 8px 2px;
+    font: 17px var(--serif); color: var(--text); background: var(--field); width: 100%;
+    border: 1px solid var(--border); border-radius: 3px; padding: 8px 11px;
+    box-shadow: inset 0 1px 2px rgba(0,0,0,.08);
   }
-  textarea { resize: vertical; min-height: 64px; border: 1px dashed var(--border); padding: 8px 10px; }
-  input:focus, textarea:focus, select:focus { outline: none; border-color: var(--accent); background: var(--accent-soft); }
-  input::placeholder, textarea::placeholder { color: var(--muted); opacity: .7; font-style: italic; }
-  select { appearance: none; background-image: linear-gradient(45deg, transparent 50%, var(--muted) 50%), linear-gradient(135deg, var(--muted) 50%, transparent 50%); background-position: right 10px center, right 5px center; background-size: 5px 5px; background-repeat: no-repeat; }
+  input[type=datetime-local] { font: 15px var(--mono); padding: 9px 11px; }
+  textarea { resize: vertical; min-height: 72px; line-height: 1.45; }
+  input:hover, textarea:hover, select:hover { border-color: var(--muted); }
+  input:focus, textarea:focus, select:focus { outline: none; border-color: var(--accent); box-shadow: 0 0 0 3px var(--accent-soft), inset 0 1px 2px rgba(0,0,0,.08); }
+  input::placeholder, textarea::placeholder { color: var(--muted); opacity: .75; font-style: italic; }
+  select { appearance: none; background-image: linear-gradient(45deg, transparent 50%, var(--muted) 50%), linear-gradient(135deg, var(--muted) 50%, transparent 50%); background-position: right 14px center, right 9px center; background-size: 5px 5px; background-repeat: no-repeat; }
   select option { background: var(--bg); color: var(--text); }
-  label { display: block; font-size: 12px; text-transform: uppercase; letter-spacing: .12em; color: var(--muted); margin: 14px 0 2px; }
+  label { display: block; font-size: 11px; text-transform: uppercase; letter-spacing: .12em; color: var(--muted); margin: 16px 0 6px; }
   .grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
   @media (max-width: 560px) { .grid2 { grid-template-columns: 1fr; } }
 
@@ -127,14 +135,14 @@
   .pill.open { color: var(--ok); }
   .pill.open::before { content: "● "; } .pill.open::after { content: none; }
   .pill.mine { color: var(--accent); font-style: italic; }
-  .banner { padding: 10px 14px; margin: 18px 0; font-size: 14px; border-left: 3px double currentColor; background: var(--accent-soft); }
+  .banner { padding: 10px 14px; margin: 18px 0; font-size: 17px; border-left: 3px double currentColor; background: var(--accent-soft); }
   .banner.warn { color: var(--warn); }
   .banner.ok { color: var(--ok); }
   .banner.lock { color: var(--text); }
   .banner.err { color: var(--danger); }
   .book-title { font: 500 21px/1.25 var(--serif); }
   .field-label { font-size: 11px; text-transform: uppercase; letter-spacing: .16em; color: var(--muted); margin-top: 14px; }
-  .field-label + div { font-family: var(--serif); font-size: 17px; line-height: 1.45; }
+  .field-label + div { font-size: 17px; line-height: 1.45; }
   .stepper { display: flex; align-items: center; gap: 2px; }
   .stepper button { width: 32px; height: 32px; font-size: 18px; line-height: 1; border: 1px dashed var(--border); }
   .stepper button:not(:disabled):hover { border-color: var(--accent); }
@@ -164,12 +172,12 @@
   td:first-child { font-family: var(--serif); font-size: 15px; }
   td.num, th.num { text-align: right; font-variant-numeric: tabular-nums; }
   .option-editor .remove { position: absolute; top: 8px; right: 8px; }
-  .empty { text-align: center; padding: 28px; color: var(--muted); font-style: italic; }
+  .empty { text-align: center; padding: 28px; color: var(--muted); font-style: italic; font-size: 17px; }
   .empty::before { content: "~ "; } .empty::after { content: " ~"; }
   .who-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); gap: 10px; margin-top: 18px; }
   .who-grid button { padding: 14px; font: italic 500 20px var(--serif); border: 1px dashed var(--border); }
   .who-grid button:hover { border-color: var(--accent); background: var(--accent-soft); }
-  .divider { display: flex; align-items: center; gap: 12px; color: var(--muted); font-size: 13px; margin: 28px 0 8px; font-style: italic; }
+  .divider { display: flex; align-items: center; gap: 12px; color: var(--muted); font-size: 16px; margin: 28px 0 8px; font-style: italic; }
   .divider::before, .divider::after { content: ""; flex: 1; border-top: 1px dashed var(--border); }
   .ascii { font: 14px/1.1 var(--mono); color: var(--muted); white-space: pre; margin: 0 0 18px; overflow: hidden; }
   .ascii b { color: var(--accent); font-weight: 400; text-shadow: var(--glow); }
@@ -183,15 +191,37 @@
   .with-cover { display: flex; gap: 16px; align-items: flex-start; }
   .book-search { position: relative; }
   .suggest {
-    position: absolute; left: 0; right: 0; top: calc(100% + 4px); z-index: 10; max-height: 340px; overflow-y: auto;
+    position: absolute; left: 0; right: 0; top: calc(100% + 4px); z-index: 10; max-height: 340px; overflow-y: auto; overflow-x: hidden;
     background: var(--bg); border: 1px dashed var(--accent); box-shadow: 6px 6px 0 var(--accent-soft);
   }
   .suggest button { display: flex; gap: 10px; align-items: center; width: 100%; text-align: left; font-weight: 400; padding: 8px 10px; }
-  .suggest button strong { font: 500 17px var(--serif); }
+  .suggest button > span:last-child { min-width: 0; overflow: hidden; }
+  .suggest button strong { font: 500 17px var(--serif); display: block; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   .suggest button:hover, .suggest button:focus { background: var(--accent-soft); color: var(--text); outline: none; }
   .suggest .cover { width: 32px; box-shadow: none; }
   .suggest .none { width: 32px; aspect-ratio: 2 / 3; background: var(--surface-2); flex: none; }
   .suggest .msg { padding: 10px; font-size: 13px; color: var(--muted); font-style: italic; }
+  .option-row {
+    display: flex; align-items: center; gap: 12px; padding: 8px 10px 8px 12px; margin-bottom: 10px;
+    border: 1px dashed var(--border);
+  }
+  .option-row .grow { flex: 1; min-width: 0; }
+  .option-row .row-title { font: 500 18px/1.25 var(--serif); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .cover.sm.blank { display: inline-block; background: none; border-style: dashed; }
+  #add { margin-top: 4px; }
+  .menu { position: relative; }
+  button.kebab { font: 700 22px/1 var(--mono); width: 36px; height: 36px; padding: 0; color: var(--muted); border: 1px dashed transparent; }
+  button.kebab:hover, button.kebab[aria-expanded=true] { color: var(--accent); border-color: var(--border); }
+  .menu-list {
+    position: absolute; right: 0; top: calc(100% + 6px); z-index: 20; min-width: 210px;
+    background: var(--bg); border: 1px dashed var(--border); box-shadow: 6px 6px 0 var(--accent-soft); padding: 6px 0;
+  }
+  .menu-list a, .menu-list button {
+    display: block; width: 100%; text-align: left; padding: 8px 14px;
+    font: 400 14px var(--mono); color: var(--text); text-decoration: none;
+  }
+  .menu-list a:hover, .menu-list button:hover { background: var(--accent-soft); color: var(--accent); }
+  .menu-list .danger, .menu-list .danger:hover { color: var(--danger); }
   .cover-pick { display: flex; align-items: center; gap: 10px; margin-top: 14px; }
 </style>
 </head>
@@ -362,42 +392,79 @@ function renderForm(poll) {
     return;
   }
   const anyVotes = editing && poll.voters.length > 0;
-  const base = poll || {
-    title: '', deadline: new Date(Date.now() + 7 * 86400000).toISOString(),
-    options: [{ id: uid(), book: '', summary: '', why: '', submittedBy: me }],
+  // A new vote's draft is kept in this browser as you go, so you can add books over several sittings.
+  const DRAFT_KEY = 'bookclub-draft';
+  let restored = null;
+  if (!editing) { try { restored = JSON.parse(localStorage.getItem(DRAFT_KEY)); } catch {} }
+  const blank = () => ({ id: uid(), book: '', summary: '', why: '', submittedBy: me, open: true });
+  const base = poll || restored || {
+    title: '', deadline: new Date(Date.now() + 7 * 86400000).toISOString(), options: [blank()],
   };
-  let options = base.options.map(o => ({ ...o }));
+  // Saved books show as slim rows; only the one you're working on is expanded.
+  let options = base.options.map(o => ({ ...o, open: editing ? false : !!o.open }));
   const back = editing ? `#/poll/${poll.id}` : '#/';
 
   const memberOpts = sel => members.map(m => `<option ${m === sel ? 'selected' : ''}>${esc(m)}</option>`).join('');
-  const optionHtml = (o, i) => `
+  const rowHtml = o => `
+    <div class="option-row" data-id="${esc(o.id)}">
+      ${o.cover ? coverImg(o, 'sm') : '<span class="cover sm blank"></span>'}
+      <div class="grow">
+        <div class="row-title">${esc(o.book)}</div>
+        <div class="small muted">submitted by ${esc(o.submittedBy)}${o.summary || o.why ? '' : ' · <em>no pitch yet</em>'}</div>
+      </div>
+      <button type="button" class="ghost" data-edit="${esc(o.id)}">edit</button>
+      ${options.length > 1 ? `<button type="button" class="ghost" data-remove="${esc(o.id)}" title="Remove book" aria-label="Remove ${esc(o.book)}">✕</button>` : ''}
+    </div>`;
+  const editorHtml = (o, i) => `
     <div class="card option-editor" data-id="${esc(o.id)}">
       ${options.length > 1 ? `<button type="button" class="ghost remove" data-remove="${esc(o.id)}" title="Remove book">✕</button>` : ''}
       <div class="small muted">Book ${i + 1}</div>
       <div class="grid2">
-        <div><label>Book (title — author)</label>
+        <div><label>Book</label>
           <div class="book-search">
-            <input name="book" value="${esc(o.book)}" placeholder="Search, e.g. Piranesi" maxlength="200" autocomplete="off">
+            <input name="book" value="${esc(o.book)}" placeholder="Search a title, e.g. Piranesi" maxlength="200" autocomplete="off">
             <div class="suggest" hidden></div>
           </div>
         </div>
         <div><label>Submitted by</label><select name="submittedBy">${memberOpts(o.submittedBy)}</select></div>
       </div>
-      ${o.cover ? `<div class="cover-pick">${coverImg(o)}<button type="button" class="ghost small" data-uncover="${esc(o.id)}">Remove cover</button></div>` : ''}
+      ${o.cover ? `<div class="cover-pick">${coverImg(o)}<button type="button" class="ghost small" data-uncover="${esc(o.id)}">remove cover</button></div>` : ''}
       <label>Summary</label><textarea name="summary" placeholder="What's it about?">${esc(o.summary)}</textarea>
       <label>Why we should read it</label><textarea name="why" placeholder="Make your pitch">${esc(o.why)}</textarea>
+      <div class="row" style="justify-content:flex-end;margin-top:14px">
+        <button type="button" class="outline" data-save="${esc(o.id)}">Save book</button>
+      </div>
     </div>`;
   const sync = () => app.querySelectorAll('.option-editor').forEach(el => {
     const o = options.find(x => x.id === el.dataset.id);
     if (!o) return;
     for (const f of ['book', 'summary', 'why', 'submittedBy']) o[f] = el.querySelector(`[name=${f}]`).value;
   });
-  const paint = () => { app.querySelector('#options').innerHTML = options.map(optionHtml).join(''); };
+  const saveDraft = () => {
+    if (editing) return;
+    const f = app.querySelector('#f');
+    const draft = { title: f.title.value, deadline: new Date(f.deadline.value || Date.now()).toISOString(), options };
+    const touched = draft.title.trim() || options.some(o => o.book.trim() || o.summary.trim() || o.why.trim());
+    if (!touched) return clearDraft(); // nothing typed yet: don't offer an empty draft back
+    try { localStorage.setItem(DRAFT_KEY, JSON.stringify(draft)); } catch {}
+  };
+  const clearDraft = () => { try { localStorage.removeItem(DRAFT_KEY); } catch {} };
+  const paint = () => {
+    app.querySelector('#options').innerHTML = options.map((o, i) => o.open ? editorHtml(o, i) : rowHtml(o)).join('');
+    saveDraft();
+  };
+  // Collapse a book into a slim row. Returns false (and points at the field) if it has no title yet.
+  const collapse = id => {
+    const o = options.find(x => x.id === id);
+    if (!o.book.trim()) { app.querySelector(`.option-editor[data-id="${id}"] [name=book]`)?.focus(); return false; }
+    o.open = false; return true;
+  };
 
   app.innerHTML = `
     <a href="${back}" class="small">← Back</a>
     <h1 style="margin-top:8px">${editing ? 'Edit vote' : 'New vote'}</h1>
     ${anyVotes ? '<div class="banner warn">People have already voted. Removing a book (or changing who submitted it) drops any votes that no longer fit the rules.</div>' : ''}
+    ${restored ? '<div class="banner ok">Picked up your draft where you left off. <button type="button" class="link" id="discard">Start over</button></div>' : ''}
     <form id="f">
       <div class="grid2">
         <div><label>Title</label><input name="title" required maxlength="120" value="${esc(base.title)}" placeholder="February 2027 pick"></div>
@@ -406,24 +473,46 @@ function renderForm(poll) {
       <h2>Books</h2>
       <div id="options"></div>
       <button type="button" id="add">+ Add a book</button>
-      <div class="row" style="margin-top:24px;justify-content:flex-end">
+      <div class="row" style="margin-top:28px;justify-content:flex-end">
         <a class="btn" href="${back}">Cancel</a>
         <button class="primary" type="submit">${editing ? 'Save changes' : 'Create vote'}</button>
       </div>
     </form>`;
   paint();
 
+  app.querySelector('#discard')?.addEventListener('click', () => {
+    if (!confirm('Throw away this draft and start a new vote from scratch?')) return;
+    clearDraft(); renderForm();
+  });
+  app.querySelector('#f').addEventListener('input', () => { sync(); saveDraft(); });
   app.querySelector('#add').onclick = () => {
     sync();
-    options.push({ id: uid(), book: '', summary: '', why: '', submittedBy: me });
+    for (const o of options) if (o.open && !collapse(o.id)) return;
+    options.push(blank());
     paint();
-    app.querySelector('.option-editor:last-child [name=book]').focus();
+    app.querySelector('.option-editor [name=book]').focus();
   };
   app.querySelector('#options').onclick = e => {
-    const { remove, uncover } = e.target.dataset;
-    if (remove) { sync(); options = options.filter(o => o.id !== remove); paint(); }
-    if (uncover) { sync(); options.find(o => o.id === uncover).cover = ''; paint(); }
+    const { remove, uncover, save, edit } = e.target.dataset;
+    if (!(remove || uncover || save || edit)) return;
+    sync();
+    if (remove) options = options.filter(o => o.id !== remove);
+    if (uncover) options.find(o => o.id === uncover).cover = '';
+    if (save && !collapse(save)) return;
+    if (edit) {
+      for (const o of options) if (o.open && o.book.trim()) o.open = false; // one open at a time
+      options.find(o => o.id === edit).open = true;
+    }
+    paint();
+    if (edit) app.querySelector(`.option-editor[data-id="${edit}"] [name=book]`)?.focus();
   };
+  // Enter in the book field saves that book instead of submitting the whole form.
+  app.querySelector('#options').addEventListener('keydown', e => {
+    if (e.target.name !== 'book' || e.key !== 'Enter') return;
+    e.preventDefault();
+    const id = e.target.closest('.option-editor').dataset.id;
+    sync(); if (collapse(id)) paint();
+  });
 
   // Typing in a book field searches Open Library; picking a result fills the title and cover.
   const timers = new WeakMap();
@@ -447,7 +536,7 @@ function renderForm(poll) {
       if (!results.length) { box.innerHTML = '<div class="msg">No matches. Type the book in by hand.</div>'; return; }
       box.innerHTML = results.map((r, i) => `<button type="button" data-pick="${i}">
         ${r.cover ? `<img class="cover" src="${esc(r.cover.replace('-M.jpg', '-S.jpg'))}" alt="">` : '<span class="none"></span>'}
-        <span><strong>${esc(r.title)}</strong><br><span class="small muted">${esc([r.author, r.year].filter(Boolean).join(' · '))}</span></span>
+        <span><strong>${esc(r.title)}</strong><span class="small muted">${esc([r.author, r.year].filter(Boolean).join(' · '))}</span></span>
       </button>`).join('');
       box.querySelectorAll('[data-pick]').forEach(b => {
         b.onpointerdown = ev => ev.preventDefault(); // keep focus in the input until the click lands
@@ -473,10 +562,11 @@ function renderForm(poll) {
     if (busy) return;
     sync();
     const fd = new FormData(e.target);
-    const body = { title: fd.get('title'), deadline: new Date(fd.get('deadline')).toISOString(), options };
+    const body = { title: fd.get('title'), deadline: new Date(fd.get('deadline')).toISOString(), options: options.map(({ open, ...o }) => o) };
     busy = true;
     try {
       const p = editing ? await api('PUT', `/api/polls/${poll.id}`, body) : await api('POST', '/api/polls', body);
+      if (!editing) clearDraft();
       location.hash = `#/poll/${p.id}`;
     } catch (err) { showError(err); } finally { busy = false; }
   };
@@ -498,9 +588,12 @@ function renderPoll(p) {
           · ${p.voters.length}/${members.length} voted · created by ${esc(p.createdBy)}
         </div>
       </div>
-      <div class="row">
-        ${!p.closed ? `<a class="btn" href="#/edit/${p.id}">Edit</a><button id="closeNow">Close voting</button>` : ''}
-        <button class="danger" id="del">Delete</button>
+      <div class="menu">
+        <button type="button" class="kebab" id="menuBtn" aria-label="Vote options" aria-haspopup="true" aria-expanded="false">⋮</button>
+        <div class="menu-list" id="menuList" role="menu" hidden>
+          ${!p.closed ? `<a role="menuitem" href="#/edit/${p.id}">Edit vote</a><button role="menuitem" id="closeNow">Close voting now…</button>` : ''}
+          <button role="menuitem" class="danger" id="del">Delete vote…</button>
+        </div>
       </div>
     </div>`;
 
@@ -511,12 +604,19 @@ function renderPoll(p) {
   else body = ballotHtml(p);
   app.innerHTML = header + body;
 
+  const menuBtn = app.querySelector('#menuBtn'), menuList = app.querySelector('#menuList');
+  const setMenu = open => { menuList.hidden = !open; menuBtn.setAttribute('aria-expanded', open); };
+  menuBtn.onclick = e => { e.stopPropagation(); setMenu(menuList.hidden); };
+  document.onclick = e => { if (!menuList.contains(e.target)) setMenu(false); };
+  document.onkeydown = e => { if (e.key === 'Escape') setMenu(false); };
   app.querySelector('#del').onclick = async () => {
+    setMenu(false);
     if (!confirm(`Delete "${p.title}" and all its votes? This can't be undone.`)) return;
     try { await api('DELETE', `/api/polls/${p.id}`); location.hash = '#/'; } catch (e) { showError(e); }
   };
   const close = app.querySelector('#closeNow');
   if (close) close.onclick = async () => {
+    setMenu(false);
     const waiting = notVoted.length ? `\n\nStill waiting on: ${notVoted.join(', ')}` : '';
     if (!confirm(`Close voting now and lock the results?${waiting}`)) return;
     try { renderPoll(await api('POST', `/api/polls/${p.id}/close`)); } catch (e) { showError(e); }
@@ -642,6 +742,7 @@ route();
 // Refresh the list/show pages so countdowns tick, new votes appear, and polls lock at the deadline.
 setInterval(() => {
   if (!me || busy || /^#\/(new|edit)/.test(location.hash)) return;
+  if (document.querySelector('#menuList:not([hidden])')) return; // don't snap an open menu shut
   if (document.activeElement && /INPUT|TEXTAREA|SELECT/.test(document.activeElement.tagName)) return;
   const y = window.scrollY; route().then(() => window.scrollTo(0, y));
 }, 30000);
