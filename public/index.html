@@ -215,8 +215,6 @@
   button.brow-info:disabled { opacity: 1; cursor: default; }
   .brow-title { display: block; font: 500 19px/1.2 var(--serif); }
   .brow-sub { display: block; font-size: 15px; color: var(--muted); margin-top: 1px; }
-  .chev::after { content: "▾"; display: inline-block; margin-left: 6px; font-size: 14px; color: var(--accent); vertical-align: 2px; transition: transform .15s; }
-  .open .chev::after { transform: rotate(180deg); }
   .brow-more { margin: 4px 0 2px 48px; }
   .mine-note { font-size: 15px; color: var(--accent); white-space: nowrap; }
   .tray { padding-bottom: calc(14px + env(safe-area-inset-bottom)); }
@@ -688,8 +686,8 @@ function ballotHtml(p) {
       <div class="brow-main">
         ${o.cover ? coverImg(o, 'xs') : '<span class="cover xs blank"></span>'}
         <button type="button" class="brow-info" data-toggle="${esc(o.id)}" aria-expanded="${open}" aria-label="${esc(title)}${hasPitch ? (open ? ': hide pitch' : ': show pitch') : ''}" ${hasPitch ? '' : 'disabled'}>
-          <span class="brow-title">${esc(title)}${hasPitch ? '<span class="chev" aria-hidden="true"></span>' : ''}</span>
-          <span class="brow-sub">${author ? `<span class="au">${esc(author)}</span> · ` : ''}pitched by ${esc(o.submittedBy)}</span>
+          <span class="brow-title">${esc(title)}</span>
+          ${author ? `<span class="brow-sub"><span class="au">${esc(author)}</span></span>` : ''}
         </button>
         ${mine ? '<span class="mine-note">your pick</span>' : `
         <div class="stepper">
@@ -764,14 +762,14 @@ function resultsHtml(p, book, notVoted) {
         <div class="small muted">${winners.length > 1 ? "It's a tie" : "We're reading"}</div>
         <div class="book-title" style="font-size:22px">${winners.map(w => bookHtml(book(w.optionId))).join('<span class="small muted" style="display:block;margin:4px 0">and</span>')}</div>
         ${winners.length === 1
-          ? `<div class="small muted">pitched by ${esc(book(winners[0].optionId).submittedBy)} · ${winners[0].points} points from ${plural(winners[0].voters, 'person')}</div>`
+          ? `<div class="small muted">${winners[0].points} points from ${plural(winners[0].voters, 'person')}</div>`
           : '<div class="small muted">Time for a tiebreaker.</div>'}
       </div>
     </div>` : ''}
     ${p.closed && !winners.length ? '<div class="empty">Nobody voted.</div>' : ''}
     <div class="card">
       ${rows.map(r => { const o = book(r.optionId); return `<div class="result ${p.closed && r.winner ? 'winner' : ''}">
-        <div class="spread" style="flex-wrap:nowrap"><div class="row" style="flex-wrap:nowrap;align-items:flex-start;min-width:0">${coverImg(o, 'sm')}<div class="result-book">${bookHtml(o, `pitched by ${esc(o.submittedBy)}`)}</div></div>
+        <div class="spread" style="flex-wrap:nowrap"><div class="row" style="flex-wrap:nowrap;align-items:flex-start;min-width:0">${coverImg(o, 'sm')}<div class="result-book">${bookHtml(o)}</div></div>
         <div class="pts-col"><span class="pts">${r.points}</span> <span class="small muted">pts</span><div class="small muted">${plural(r.voters, 'voter')}</div></div></div>
         <div class="bar-track"><div class="bar" style="width:${(r.points / max) * 100}%"></div></div>
       </div>`; }).join('')}
