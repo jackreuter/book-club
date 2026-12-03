@@ -167,6 +167,16 @@ export class Club extends DurableObject {
         return send(200, { ok: true });
       }
 
+      if (parts[2] === 'reopen' && m === 'POST') {
+        const who = this.requireMember(req);
+        if (!isClosed(p)) throw httpError(409, 'Voting is already open');
+        if (db.polls.some(x => x !== p && !isClosed(x))) throw httpError(409, "There's already a vote running. Close it before reopening this one.");
+        // Only the latest vote, so the book numbering on the shelf stays in order.
+        if (db.polls.some(x => x !== p && new Date(x.deadline) > new Date(p.deadline))) throw httpError(409, 'Only the most recent vote can be reopened');
+        p.deadline = new Date(Date.now() + 7 * 86400000).toISOString(); this.save();
+        return send(200, view(p, who, { full: true }));
+      }
+
       if (parts[2] === 'close' && m === 'POST') {
         const who = this.requireMember(req);
         if (!isClosed(p)) { p.deadline = new Date().toISOString(); this.save(); }
