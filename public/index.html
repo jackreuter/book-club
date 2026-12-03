@@ -713,6 +713,8 @@ function wireBallot(p) {
   });
   app.querySelector('#submit').onclick = async () => {
     if (busy) return;
+    const picks = p.options.filter(o => draft[o.id]).map(o => `  ${draft[o.id]} × ${splitBook(o.book).title}`).join('\n');
+    if (!confirm(`Submit your vote?\n\n${picks}\n\nYou can't change it afterwards.`)) return;
     busy = true;
     try {
       const updated = await api('POST', `/api/polls/${p.id}/ballot`, { votes: draft });
