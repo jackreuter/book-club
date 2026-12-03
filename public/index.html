@@ -216,7 +216,6 @@ function renderWho() {
   app.innerHTML = `
     <div style="max-width:520px;margin:24px auto 0">
       <h1>Who are you?</h1>
-      <p class="muted">Pick your name. No password — we trust you.</p>
       <div class="who-grid">${members.map(m => `<button data-name="${esc(m)}">${esc(m)}</button>`).join('')}</div>
       <div class="divider">not on the list?</div>
       <form id="newName" class="row" style="flex-wrap:nowrap">
