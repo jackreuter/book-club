@@ -1,0 +1,42 @@
+# Book Club Vote
+
+Pick the next book. Anyone can start a vote with a closing time and a list of books
+(title, summary, why, who submitted it). Everyone gets **10 votes**, at most **5 per book**,
+and **can't vote for their own book**. Results stay hidden until you've voted, and lock
+when the deadline hits.
+
+No logins — you pick your name (or add yourself) when you open the page.
+
+## Run it
+
+Needs Node 18+. No dependencies to install.
+
+```bash
+npm start          # http://localhost:3000
+npm run dev        # same, restarts on file changes
+```
+
+`PORT` and `DATA_DIR` env vars are optional. Data is saved to `data/db.json`
+(git-ignored). Delete that file to start over; it's re-created with the default members.
+
+## How it works
+
+- `server.js` — tiny HTTP server + JSON API. All voting rules are enforced here.
+- `public/index.html` — the whole UI (plain HTML/JS, hash routing).
+
+| Rule | Where it's enforced |
+| --- | --- |
+| Exactly 10 votes (or 5 × eligible books if fewer) | `POST /api/polls/:id/ballot` |
+| ≤ 5 per book, none on your own | same |
+| One ballot per person, final once submitted | same |
+| Results hidden until you vote | `view()` strips `results` from the response |
+| Who-voted-for-what only after close | `view()` only includes `ballots` when closed |
+| No votes or edits after the deadline | ballot + `PUT` return 409 |
+
+Your identity is sent as an `X-Member` header. It's trust-based — fine for friends,
+not for anything with stakes.
+
+## Deploying
+
+Any host that runs a Node process and keeps a disk works (Render, Railway, Fly.io,
+a small VPS). Point `DATA_DIR` at a persistent volume so votes survive restarts.

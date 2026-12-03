@@ -1,0 +1,511 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Book Club Vote</title>
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>📚</text></svg>">
+<style>
+  :root {
+    --bg: #f7f5f0;
+    --surface: #ffffff;
+    --surface-2: #f1eee6;
+    --text: #1f1d1a;
+    --muted: #6b665c;
+    --border: #e2ddd1;
+    --accent: #7a3e2e;
+    --accent-soft: #f3e6e1;
+    --ok: #2f6b3f;
+    --ok-soft: #e3f0e6;
+    --warn: #8a5a00;
+    --warn-soft: #fbf0d9;
+    --danger: #b3261e;
+    --bar: #c98b6b;
+    --radius: 12px;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --bg: #171512;
+      --surface: #211e1a;
+      --surface-2: #2a2621;
+      --text: #ede8de;
+      --muted: #a39d90;
+      --border: #3a352e;
+      --accent: #e0a089;
+      --accent-soft: #3a2721;
+      --ok: #8fd19e;
+      --ok-soft: #1f3324;
+      --warn: #f0c66b;
+      --warn-soft: #3a2f17;
+      --danger: #ff8a80;
+      --bar: #c98b6b;
+    }
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0; background: var(--bg); color: var(--text);
+    font: 15px/1.5 -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+  }
+  header.top {
+    display: flex; align-items: center; justify-content: space-between; gap: 12px;
+    padding: 12px 16px; border-bottom: 1px solid var(--border); background: var(--surface);
+    position: sticky; top: 0; z-index: 5;
+  }
+  header.top a.brand { font-weight: 700; color: var(--text); text-decoration: none; font-size: 17px; }
+  .whoami { display: flex; align-items: center; gap: 6px; font-size: 13px; color: var(--muted); }
+  main { max-width: 760px; margin: 0 auto; padding: 24px 16px 64px; }
+  h1 { font-size: 26px; margin: 0 0 4px; line-height: 1.2; }
+  h2 { font-size: 13px; text-transform: uppercase; letter-spacing: .06em; color: var(--muted); margin: 32px 0 12px; }
+  a { color: var(--accent); }
+  .muted { color: var(--muted); }
+  .small { font-size: 13px; }
+  .row { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+  .spread { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
+  .card {
+    background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius);
+    padding: 16px; margin-bottom: 12px;
+  }
+  a.card { display: block; color: inherit; text-decoration: none; }
+  a.card:hover { border-color: var(--accent); }
+  button, .btn {
+    font: inherit; font-size: 14px; font-weight: 600; cursor: pointer;
+    border: 1px solid var(--border); background: var(--surface); color: var(--text);
+    padding: 8px 14px; border-radius: 8px; text-decoration: none; display: inline-block;
+  }
+  button.primary, .btn.primary { background: var(--accent); border-color: var(--accent); color: var(--bg); }
+  button.danger { color: var(--danger); }
+  button:disabled { opacity: .45; cursor: not-allowed; }
+  button.link { background: none; border: none; padding: 0; color: var(--accent); font-weight: 600; font-size: inherit; text-decoration: underline; }
+  button.ghost { background: transparent; border-color: transparent; color: var(--muted); padding: 6px 8px; }
+  input, textarea, select {
+    font: inherit; color: var(--text); background: var(--surface); width: 100%;
+    border: 1px solid var(--border); border-radius: 8px; padding: 8px 10px;
+  }
+  textarea { resize: vertical; min-height: 60px; }
+  label { display: block; font-size: 13px; font-weight: 600; margin: 12px 0 4px; }
+  .grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+  @media (max-width: 560px) { .grid2 { grid-template-columns: 1fr; } }
+  .pill {
+    display: inline-block; font-size: 12px; font-weight: 600; padding: 2px 8px; border-radius: 999px;
+    background: var(--surface-2); color: var(--muted);
+  }
+  .pill.open { background: var(--ok-soft); color: var(--ok); }
+  .pill.mine { background: var(--accent-soft); color: var(--accent); }
+  .banner { border-radius: var(--radius); padding: 12px 16px; margin: 16px 0; font-size: 14px; }
+  .banner.warn { background: var(--warn-soft); color: var(--warn); }
+  .banner.ok { background: var(--ok-soft); color: var(--ok); }
+  .banner.lock { background: var(--surface-2); color: var(--text); }
+  .banner.err { background: var(--accent-soft); color: var(--danger); }
+  .book-title { font-weight: 700; font-size: 17px; }
+  .field-label { font-size: 12px; font-weight: 600; text-transform: uppercase; letter-spacing: .05em; color: var(--muted); margin-top: 10px; }
+  .stepper { display: flex; align-items: center; gap: 4px; }
+  .stepper button { width: 36px; height: 36px; padding: 0; font-size: 18px; line-height: 1; }
+  .stepper .count { min-width: 28px; text-align: center; font-weight: 700; font-size: 18px; font-variant-numeric: tabular-nums; }
+  .dots { display: flex; gap: 3px; margin-top: 6px; justify-content: flex-end; }
+  .dot { width: 8px; height: 8px; border-radius: 50%; background: var(--border); }
+  .dot.on { background: var(--accent); }
+  .tray {
+    position: sticky; bottom: 0; background: var(--surface); border: 1px solid var(--border);
+    border-radius: var(--radius); padding: 12px 16px; margin-top: 16px;
+    display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap;
+    box-shadow: 0 -4px 16px rgba(0,0,0,.06);
+  }
+  .tokens { display: flex; gap: 4px; flex-wrap: wrap; }
+  .token { width: 14px; height: 14px; border-radius: 50%; border: 2px solid var(--accent); }
+  .token.spent { background: var(--accent); }
+  .result { margin-bottom: 14px; }
+  .result .bar-track { height: 10px; background: var(--surface-2); border-radius: 999px; overflow: hidden; margin-top: 6px; }
+  .result .bar { height: 100%; background: var(--bar); border-radius: 999px; }
+  .result.winner .bar { background: var(--accent); }
+  .result .pts { font-weight: 700; font-variant-numeric: tabular-nums; }
+  table { width: 100%; border-collapse: collapse; font-size: 13px; }
+  th, td { text-align: left; padding: 6px 8px; border-bottom: 1px solid var(--border); }
+  th { color: var(--muted); font-weight: 600; }
+  td.num, th.num { text-align: right; font-variant-numeric: tabular-nums; }
+  .option-editor { position: relative; }
+  .option-editor .remove { position: absolute; top: 8px; right: 8px; }
+  .empty { text-align: center; padding: 32px; color: var(--muted); border: 1px dashed var(--border); border-radius: var(--radius); }
+  .who-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); gap: 8px; }
+  .who-grid button { padding: 14px; font-size: 16px; }
+  .divider { display: flex; align-items: center; gap: 12px; color: var(--muted); font-size: 13px; margin: 24px 0 8px; }
+  .divider::before, .divider::after { content: ""; flex: 1; height: 1px; background: var(--border); }
+</style>
+</head>
+<body>
+<header class="top">
+  <a class="brand" href="#/">📚 Book Club Vote</a>
+  <div class="whoami" id="whoami"></div>
+</header>
+<main id="app"></main>
+
+<script>
+/* ---------- Identity (no passwords — you just say who you are) ---------- */
+const ME_KEY = 'bookclub-me';
+let me = null;
+let members = [];
+try { me = localStorage.getItem(ME_KEY); } catch {}
+
+function setMe(name) {
+  me = name;
+  try { name ? localStorage.setItem(ME_KEY, name) : localStorage.removeItem(ME_KEY); } catch {}
+  paintWhoami();
+}
+function paintWhoami() {
+  const el = document.getElementById('whoami');
+  el.innerHTML = me ? `<span>You're <strong style="color:var(--text)">${esc(me)}</strong></span> · <button class="link" id="switch">switch</button>` : '';
+  if (me) el.querySelector('#switch').onclick = () => { setMe(null); route(); };
+}
+
+/* ---------- API ---------- */
+async function api(method, url, body) {
+  const res = await fetch(url, {
+    method,
+    headers: { 'Content-Type': 'application/json', ...(me ? { 'X-Member': encodeURIComponent(me) } : {}) },
+    body: body ? JSON.stringify(body) : undefined,
+  });
+  const data = await res.json().catch(() => ({}));
+  if (!res.ok) throw Object.assign(new Error(data.error || 'Something went wrong'), { status: res.status });
+  return data;
+}
+
+/* ---------- Formatting ---------- */
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const sum = o => Object.values(o).reduce((a, b) => a + b, 0);
+const plural = (n, w) => `${n} ${w}${n === 1 ? '' : 's'}`;
+const fmtDate = iso => new Date(iso).toLocaleString(undefined, { weekday: 'short', month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' });
+function timeLeft(iso) {
+  let ms = new Date(iso) - Date.now();
+  if (ms <= 0) return 'closing…';
+  const d = Math.floor(ms / 86400000); ms -= d * 86400000;
+  const h = Math.floor(ms / 3600000); ms -= h * 3600000;
+  const m = Math.max(1, Math.floor(ms / 60000));
+  return d ? `${d}d ${h}h left` : h ? `${h}h ${m}m left` : `${m}m left`;
+}
+const toLocalInput = iso => {
+  const d = new Date(iso); d.setMinutes(d.getMinutes() - d.getTimezoneOffset());
+  return d.toISOString().slice(0, 16);
+};
+const uid = () => 'new-' + Math.random().toString(36).slice(2, 10);
+
+/* ---------- Router ---------- */
+const app = document.getElementById('app');
+let draft = {}, draftPollId = null;   // in-progress ballot survives auto-refresh
+let busy = false;
+
+async function route() {
+  if (!me || !members.includes(me)) {
+    members = (await api('GET', '/api/members')).members;
+    if (!me || !members.includes(me)) { if (me) setMe(null); return renderWho(); }
+  }
+  const [, page, id] = (location.hash || '#/').split('/');
+  try {
+    if (page === 'new') return renderForm();
+    if (page === 'edit') return renderForm(await api('GET', `/api/polls/${id}`));
+    if (page === 'poll') return renderPoll(await api('GET', `/api/polls/${id}`));
+    return renderList((await api('GET', '/api/polls')).polls);
+  } catch (e) {
+    app.innerHTML = `<div class="banner err">${esc(e.message)}</div><a href="#/">← All votes</a>`;
+  }
+}
+window.addEventListener('hashchange', () => { draft = {}; draftPollId = null; route(); window.scrollTo(0, 0); });
+
+function showError(e) { alert(e.message); }
+
+/* ---------- Who are you? ---------- */
+function renderWho() {
+  app.innerHTML = `
+    <div style="max-width:520px;margin:24px auto 0">
+      <h1>Who are you?</h1>
+      <p class="muted">Pick your name. No password — we trust you.</p>
+      <div class="who-grid">${members.map(m => `<button data-name="${esc(m)}">${esc(m)}</button>`).join('')}</div>
+      <div class="divider">not on the list?</div>
+      <form id="newName" class="row" style="flex-wrap:nowrap">
+        <input name="name" placeholder="Your name" maxlength="40" required>
+        <button class="primary" type="submit">Join</button>
+      </form>
+    </div>`;
+  app.querySelectorAll('[data-name]').forEach(b => b.onclick = () => { setMe(b.dataset.name); route(); });
+  app.querySelector('#newName').onsubmit = async e => {
+    e.preventDefault();
+    const name = new FormData(e.target).get('name').trim();
+    if (!name) return;
+    const existing = members.find(m => m.toLowerCase() === name.toLowerCase());
+    if (!existing && !confirm(`Add "${name}" as a new book club member?`)) return;
+    try {
+      const r = await api('POST', '/api/members', { name });
+      members = r.members; setMe(r.name); route();
+    } catch (err) { showError(err); }
+  };
+}
+
+/* ---------- List ---------- */
+function renderList(polls) {
+  const open = polls.filter(p => !p.closed).sort((a, b) => new Date(a.deadline) - new Date(b.deadline));
+  const closed = polls.filter(p => p.closed);
+  const card = p => {
+    const winners = p.closed && p.results ? p.results.filter(r => r.winner).map(r => p.options.find(o => o.id === r.optionId)?.book) : [];
+    return `<a class="card" href="#/poll/${p.id}">
+      <div class="spread">
+        <div>
+          <div class="book-title">${esc(p.title)}</div>
+          <div class="small muted">${plural(p.optionCount, 'book')} · ${p.voters.length}/${members.length} voted</div>
+        </div>
+        <div style="text-align:right">
+          ${p.closed ? '<span class="pill">Closed</span>' : `<span class="pill open">${timeLeft(p.deadline)}</span>`}
+          ${!p.closed ? (p.voted
+            ? '<div class="small muted" style="margin-top:4px">✓ you voted</div>'
+            : '<div class="small" style="margin-top:4px;color:var(--accent);font-weight:600">needs your vote</div>') : ''}
+        </div>
+      </div>
+      ${winners.length ? `<div class="small" style="margin-top:8px">🏆 ${winners.map(esc).join(' / ')}${winners.length > 1 ? ' (tie)' : ''}</div>` : ''}
+    </a>`;
+  };
+  app.innerHTML = `
+    <div class="spread">
+      <div><h1>Votes</h1><div class="muted">Pick what we read next.</div></div>
+      <a class="btn primary" href="#/new">+ New vote</a>
+    </div>
+    <h2>Open</h2>
+    ${open.length ? open.map(card).join('') : '<div class="empty">No open votes. Start one!</div>'}
+    <h2>Closed</h2>
+    ${closed.length ? closed.map(card).join('') : '<div class="empty">Nothing yet.</div>'}`;
+}
+
+/* ---------- Create / Edit ---------- */
+function renderForm(poll) {
+  const editing = !!poll;
+  if (editing && poll.closed) {
+    app.innerHTML = `<div class="banner lock">🔒 This vote is closed and can't be edited.</div><a href="#/poll/${poll.id}">← Back</a>`;
+    return;
+  }
+  const anyVotes = editing && poll.voters.length > 0;
+  const base = poll || {
+    title: '', deadline: new Date(Date.now() + 7 * 86400000).toISOString(),
+    options: [{ id: uid(), book: '', summary: '', why: '', submittedBy: me }],
+  };
+  let options = base.options.map(o => ({ ...o }));
+  const back = editing ? `#/poll/${poll.id}` : '#/';
+
+  const memberOpts = sel => members.map(m => `<option ${m === sel ? 'selected' : ''}>${esc(m)}</option>`).join('');
+  const optionHtml = (o, i) => `
+    <div class="card option-editor" data-id="${esc(o.id)}">
+      ${options.length > 1 ? `<button type="button" class="ghost remove" data-remove="${esc(o.id)}" title="Remove book">✕</button>` : ''}
+      <div class="small muted">Book ${i + 1}</div>
+      <div class="grid2">
+        <div><label>Book (title — author)</label><input name="book" value="${esc(o.book)}" placeholder="Piranesi — Susanna Clarke" maxlength="200"></div>
+        <div><label>Submitted by</label><select name="submittedBy">${memberOpts(o.submittedBy)}</select></div>
+      </div>
+      <label>Summary</label><textarea name="summary" placeholder="What's it about?">${esc(o.summary)}</textarea>
+      <label>Why we should read it</label><textarea name="why" placeholder="Make your pitch">${esc(o.why)}</textarea>
+    </div>`;
+  const sync = () => app.querySelectorAll('.option-editor').forEach(el => {
+    const o = options.find(x => x.id === el.dataset.id);
+    if (!o) return;
+    for (const f of ['book', 'summary', 'why', 'submittedBy']) o[f] = el.querySelector(`[name=${f}]`).value;
+  });
+  const paint = () => { app.querySelector('#options').innerHTML = options.map(optionHtml).join(''); };
+
+  app.innerHTML = `
+    <a href="${back}" class="small">← Back</a>
+    <h1 style="margin-top:8px">${editing ? 'Edit vote' : 'New vote'}</h1>
+    ${anyVotes ? '<div class="banner warn">People have already voted. Removing a book (or changing who submitted it) drops any votes that no longer fit the rules.</div>' : ''}
+    <form id="f">
+      <div class="grid2">
+        <div><label>Title</label><input name="title" required maxlength="120" value="${esc(base.title)}" placeholder="February 2027 pick"></div>
+        <div><label>Voting closes</label><input name="deadline" type="datetime-local" required value="${toLocalInput(base.deadline)}"></div>
+      </div>
+      <h2>Books</h2>
+      <div id="options"></div>
+      <button type="button" id="add">+ Add a book</button>
+      <div class="row" style="margin-top:24px;justify-content:flex-end">
+        <a class="btn" href="${back}">Cancel</a>
+        <button class="primary" type="submit">${editing ? 'Save changes' : 'Create vote'}</button>
+      </div>
+    </form>`;
+  paint();
+
+  app.querySelector('#add').onclick = () => {
+    sync();
+    options.push({ id: uid(), book: '', summary: '', why: '', submittedBy: me });
+    paint();
+    app.querySelector('.option-editor:last-child [name=book]').focus();
+  };
+  app.querySelector('#options').onclick = e => {
+    const id = e.target.dataset.remove;
+    if (!id) return;
+    sync(); options = options.filter(o => o.id !== id); paint();
+  };
+  app.querySelector('#f').onsubmit = async e => {
+    e.preventDefault();
+    if (busy) return;
+    sync();
+    const fd = new FormData(e.target);
+    const body = { title: fd.get('title'), deadline: new Date(fd.get('deadline')).toISOString(), options };
+    busy = true;
+    try {
+      const p = editing ? await api('PUT', `/api/polls/${poll.id}`, body) : await api('POST', '/api/polls', body);
+      location.hash = `#/poll/${p.id}`;
+    } catch (err) { showError(err); } finally { busy = false; }
+  };
+}
+
+/* ---------- Show ---------- */
+function renderPoll(p) {
+  if (draftPollId !== p.id) { draft = {}; draftPollId = p.id; }
+  const book = id => p.options.find(o => o.id === id);
+  const notVoted = members.filter(m => !p.voters.includes(m));
+
+  const header = `
+    <a href="#/" class="small">← All votes</a>
+    <div class="spread" style="margin-top:8px">
+      <div>
+        <h1>${esc(p.title)}</h1>
+        <div class="small muted">
+          ${p.closed ? `Closed ${fmtDate(p.deadline)}` : `Closes ${fmtDate(p.deadline)} · <strong>${timeLeft(p.deadline)}</strong>`}
+          · ${p.voters.length}/${members.length} voted · created by ${esc(p.createdBy)}
+        </div>
+      </div>
+      <div class="row">
+        ${!p.closed ? `<a class="btn" href="#/edit/${p.id}">Edit</a><button id="closeNow">Close voting</button>` : ''}
+        <button class="danger" id="del">Delete</button>
+      </div>
+    </div>`;
+
+  let body;
+  if (p.closed) body = `<div class="banner lock">🔒 Voting is locked. Final results below.</div>` + resultsHtml(p, book, notVoted);
+  else if (p.voted) body = `<div class="banner ok">✓ Your vote is in. Here's how it's looking so far — results lock ${fmtDate(p.deadline)}.</div>`
+    + resultsHtml(p, book, notVoted) + myBallotHtml(p, book);
+  else body = ballotHtml(p);
+  app.innerHTML = header + body;
+
+  app.querySelector('#del').onclick = async () => {
+    if (!confirm(`Delete "${p.title}" and all its votes? This can't be undone.`)) return;
+    try { await api('DELETE', `/api/polls/${p.id}`); location.hash = '#/'; } catch (e) { showError(e); }
+  };
+  const close = app.querySelector('#closeNow');
+  if (close) close.onclick = async () => {
+    const waiting = notVoted.length ? `\n\nStill waiting on: ${notVoted.join(', ')}` : '';
+    if (!confirm(`Close voting now and lock the results?${waiting}`)) return;
+    try { renderPoll(await api('POST', `/api/polls/${p.id}/close`)); } catch (e) { showError(e); }
+  };
+  if (!p.closed && !p.voted) wireBallot(p);
+}
+
+function ballotHtml(p) {
+  const { total, maxPerBook, required } = p.rules;
+  const spent = sum(draft);
+  const eligible = p.options.filter(o => o.submittedBy !== me).length;
+  const cards = p.options.map(o => {
+    const mine = o.submittedBy === me;
+    const n = draft[o.id] || 0;
+    return `<div class="card">
+      <div class="spread">
+        <div style="flex:1;min-width:200px">
+          <div class="book-title">${esc(o.book)}</div>
+          <div class="small muted">submitted by ${esc(o.submittedBy)} ${mine ? '<span class="pill mine">your pick</span>' : ''}</div>
+        </div>
+        ${mine ? `<div class="small muted" style="max-width:140px;text-align:right">You can't vote for your own book</div>` : `
+        <div>
+          <div class="stepper">
+            <button data-minus="${esc(o.id)}" ${n <= 0 ? 'disabled' : ''} aria-label="Remove a vote from ${esc(o.book)}">−</button>
+            <span class="count">${n}</span>
+            <button data-plus="${esc(o.id)}" ${n >= maxPerBook || spent >= required ? 'disabled' : ''} aria-label="Add a vote to ${esc(o.book)}">+</button>
+          </div>
+          <div class="dots">${Array.from({ length: maxPerBook }, (_, i) => `<span class="dot ${i < n ? 'on' : ''}"></span>`).join('')}</div>
+        </div>`}
+      </div>
+      ${o.summary ? `<div class="field-label">Summary</div><div>${esc(o.summary)}</div>` : ''}
+      ${o.why ? `<div class="field-label">Why</div><div>${esc(o.why)}</div>` : ''}
+    </div>`;
+  }).join('');
+  const left = required - spent;
+  return `
+    <div class="banner warn">Results are hidden until you vote. You have <strong>${total} votes</strong> — up to <strong>${maxPerBook}</strong> on any one book, and none on your own. Votes are final once submitted.</div>
+    ${cards}
+    <div class="tray">
+      <div>
+        <div class="tokens">${Array.from({ length: required }, (_, i) => `<span class="token ${i < spent ? 'spent' : ''}"></span>`).join('')}</div>
+        <div class="small muted" style="margin-top:4px">${left ? `${plural(left, 'vote')} left to place` : 'All votes placed'}${required < total ? ` (only ${required} possible with ${plural(eligible, 'eligible book')})` : ''}</div>
+      </div>
+      <button class="primary" id="submit" ${left === 0 && required > 0 ? '' : 'disabled'}>Submit vote</button>
+    </div>`;
+}
+
+function wireBallot(p) {
+  const { maxPerBook, required } = p.rules;
+  app.querySelectorAll('[data-plus],[data-minus]').forEach(btn => btn.onclick = () => {
+    const id = btn.dataset.plus || btn.dataset.minus;
+    const n = draft[id] || 0;
+    if (btn.dataset.plus && n < maxPerBook && sum(draft) < required) draft[id] = n + 1;
+    if (btn.dataset.minus && n > 0) draft[id] = n - 1;
+    if (!draft[id]) delete draft[id];
+    const y = window.scrollY; renderPoll(p); window.scrollTo(0, y);
+  });
+  app.querySelector('#submit').onclick = async () => {
+    if (busy) return;
+    busy = true;
+    try {
+      const updated = await api('POST', `/api/polls/${p.id}/ballot`, { votes: draft });
+      draft = {}; renderPoll(updated); window.scrollTo(0, 0);
+    } catch (e) { showError(e); route(); } finally { busy = false; }
+  };
+}
+
+function resultsHtml(p, book, notVoted) {
+  const rows = p.results;
+  const max = Math.max(1, ...rows.map(r => r.points));
+  const winners = rows.filter(r => r.winner);
+  return `
+    <h2>${p.closed ? 'Final results' : 'Live results'}</h2>
+    ${p.closed && winners.length ? `<div class="card" style="border-color:var(--accent)">
+      <div class="small muted">${winners.length > 1 ? "It's a tie" : "We're reading"}</div>
+      <div class="book-title" style="font-size:20px">🏆 ${winners.map(w => esc(book(w.optionId).book)).join(' &amp; ')}</div>
+      ${winners.length === 1
+        ? `<div class="small muted">pitched by ${esc(book(winners[0].optionId).submittedBy)} · ${winners[0].points} points from ${plural(winners[0].voters, 'person')}</div>`
+        : '<div class="small muted">Time for a tiebreaker.</div>'}
+    </div>` : ''}
+    ${p.closed && !winners.length ? '<div class="empty">Nobody voted. 🦗</div>' : ''}
+    <div class="card">
+      ${rows.map(r => { const o = book(r.optionId); return `<div class="result ${p.closed && r.winner ? 'winner' : ''}">
+        <div class="spread"><div><strong>${esc(o.book)}</strong> <span class="small muted">· ${esc(o.submittedBy)}</span></div>
+        <div><span class="pts">${r.points}</span> <span class="small muted">pts · ${plural(r.voters, 'voter')}</span></div></div>
+        <div class="bar-track"><div class="bar" style="width:${(r.points / max) * 100}%"></div></div>
+      </div>`; }).join('')}
+      <div class="small muted">${p.voters.length} voted${notVoted.length ? ` · ${p.closed ? "didn't vote" : 'waiting on'}: ${notVoted.map(esc).join(', ')}` : ''}</div>
+    </div>
+    ${p.closed && p.ballots ? breakdownHtml(p, rows, book) : ''}`;
+}
+
+function breakdownHtml(p, rows, book) {
+  const voters = Object.keys(p.ballots);
+  if (!voters.length) return '';
+  return `<h2>Who voted for what</h2>
+    <div class="card" style="overflow-x:auto">
+      <table>
+        <thead><tr><th>Book</th>${voters.map(v => `<th class="num">${esc(v)}</th>`).join('')}<th class="num">Total</th></tr></thead>
+        <tbody>${rows.map(r => { const o = book(r.optionId); return `<tr><td>${esc(o.book.split(' — ')[0])}</td>
+          ${voters.map(v => `<td class="num">${o.submittedBy === v ? '<span class="muted" title="Their own pick">—</span>' : (p.ballots[v][o.id] || '')}</td>`).join('')}
+          <td class="num"><strong>${r.points}</strong></td></tr>`; }).join('')}</tbody>
+      </table>
+    </div>`;
+}
+
+function myBallotHtml(p, book) {
+  const b = p.myBallot;
+  return `<h2>Your ballot</h2><div class="card">
+    ${Object.entries(b).sort((x, y) => y[1] - x[1]).map(([id, n]) => `<div class="spread"><span>${esc(book(id)?.book)}</span><strong>${n}</strong></div>`).join('')}
+  </div>`;
+}
+
+/* ---------- Boot ---------- */
+paintWhoami();
+route();
+// Refresh the list/show pages so countdowns tick, new votes appear, and polls lock at the deadline.
+setInterval(() => {
+  if (!me || busy || /^#\/(new|edit)/.test(location.hash)) return;
+  if (document.activeElement && /INPUT|TEXTAREA|SELECT/.test(document.activeElement.tagName)) return;
+  const y = window.scrollY; route().then(() => window.scrollTo(0, y));
+}, 30000);
+</script>
+</body>
+</html>

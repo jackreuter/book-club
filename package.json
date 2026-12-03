@@ -1,0 +1,12 @@
+{
+  "name": "book-club-vote",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Ranked-points voting for picking the book club's next book",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js",
+    "dev": "node --watch server.js"
+  },
+  "engines": { "node": ">=18" }
+}
