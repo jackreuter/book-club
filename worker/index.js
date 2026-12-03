@@ -1,0 +1,232 @@
+// Book club voting API on Cloudflare Workers.
+// Static files in public/ are served by Workers Assets; /api/* comes here and is forwarded
+// to a single Durable Object ("the club") that holds all members and polls.
+// A Durable Object handles one request at a time against its storage, so read-modify-write is safe.
+
+import { DurableObject } from 'cloudflare:workers';
+
+const TOTAL_VOTES = 10;
+const MAX_PER_BOOK = 5;
+const DEFAULT_MEMBERS = ['JC', 'Lee', 'Jack', 'Furf', 'Cameron', 'Stacks', 'Bucci', 'Dacher'];
+
+export default {
+  async fetch(req, env) {
+    const stub = env.CLUB.get(env.CLUB.idFromName('club'));
+    return stub.fetch(req);
+  },
+};
+
+/* ---------- Helpers ---------- */
+const id = () => {
+  const b = crypto.getRandomValues(new Uint8Array(6));
+  return btoa(String.fromCharCode(...b)).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+};
+const isClosed = p => Date.now() >= new Date(p.deadline).getTime();
+const sum = o => Object.values(o).reduce((a, b) => a + b, 0);
+
+function httpError(status, message) { const e = new Error(message); e.status = status; return e; }
+const send = (status, body) => new Response(JSON.stringify(body), {
+  status, headers: { 'Content-Type': 'application/json', 'Cache-Control': 'no-store' },
+});
+async function readJson(req) {
+  const text = await req.text();
+  if (text.length > 1e6) throw httpError(413, 'Too large');
+  try { return text ? JSON.parse(text) : {}; } catch { throw httpError(400, 'Bad JSON'); }
+}
+
+function parseDeadline(v) {
+  const d = new Date(v);
+  if (isNaN(d)) throw httpError(400, 'Invalid deadline');
+  return d.toISOString();
+}
+
+export class Club extends DurableObject {
+  load() {
+    this.db = this.ctx.storage.kv.get('db') || { members: [...DEFAULT_MEMBERS], polls: [] };
+  }
+  save() { this.ctx.storage.kv.put('db', this.db); }
+
+  findMember(name) {
+    const n = String(name || '').trim().toLowerCase();
+    return this.db.members.find(m => m.toLowerCase() === n);
+  }
+  // No passwords: the client says who it is. Fine for a trusted group of friends.
+  whoami(req) {
+    let name = req.headers.get('x-member') || '';
+    try { name = decodeURIComponent(name); } catch {}
+    return this.findMember(name) || null;
+  }
+  requireMember(req) {
+    const me = this.whoami(req);
+    if (!me) throw httpError(401, 'Pick who you are first');
+    return me;
+  }
+  getPoll(pid) {
+    const p = this.db.polls.find(x => x.id === pid);
+    if (!p) throw httpError(404, 'Vote not found');
+    return p;
+  }
+
+  cleanOptions(raw, existing = []) {
+    if (!Array.isArray(raw)) throw httpError(400, 'options must be a list');
+    const opts = raw
+      .map(o => ({
+        id: existing.some(e => e.id === o.id) ? o.id : id(),
+        book: String(o.book || '').trim().slice(0, 200),
+        summary: String(o.summary || '').trim().slice(0, 2000),
+        why: String(o.why || '').trim().slice(0, 2000),
+        submittedBy: this.findMember(o.submittedBy),
+      }))
+      .filter(o => o.book);
+    if (opts.length < 2) throw httpError(400, 'Add at least two books');
+    if (opts.some(o => !o.submittedBy)) throw httpError(400, 'Every book needs a member as submitter');
+    return opts;
+  }
+
+  async fetch(req) {
+    try {
+      this.load();
+      return await this.api(req, new URL(req.url).pathname);
+    } catch (e) {
+      if (!e.status) console.error(e);
+      return send(e.status || 500, { error: e.status ? e.message : 'Server error' });
+    }
+  }
+
+  async api(req, pathname) {
+    const parts = pathname.split('/').filter(Boolean).slice(1); // drop "api"
+    const m = req.method;
+    const db = this.db;
+
+    // Members
+    if (parts[0] === 'members' && parts.length === 1) {
+      if (m === 'GET') return send(200, { members: db.members });
+      if (m === 'POST') {
+        const { name } = await readJson(req);
+        const clean = String(name || '').trim().slice(0, 40);
+        if (!clean) throw httpError(400, 'Name required');
+        const existing = this.findMember(clean);
+        if (!existing) { db.members.push(clean); this.save(); }
+        return send(200, { name: existing || clean, members: db.members });
+      }
+    }
+
+    // Polls
+    if (parts[0] === 'polls') {
+      const me = this.whoami(req);
+      if (parts.length === 1 && m === 'GET') {
+        const polls = [...db.polls].sort((a, b) => new Date(b.deadline) - new Date(a.deadline));
+        return send(200, { polls: polls.map(p => view(p, me, { full: false })) });
+      }
+      if (parts.length === 1 && m === 'POST') {
+        const who = this.requireMember(req);
+        const body = await readJson(req);
+        const title = String(body.title || '').trim().slice(0, 120);
+        if (!title) throw httpError(400, 'Title required');
+        const deadline = parseDeadline(body.deadline);
+        if (new Date(deadline) <= new Date()) throw httpError(400, 'Deadline must be in the future');
+        const p = { id: id(), title, deadline, createdBy: who, createdAt: new Date().toISOString(), options: this.cleanOptions(body.options), ballots: {} };
+        db.polls.push(p); this.save();
+        return send(201, view(p, who, { full: true }));
+      }
+
+      const p = this.getPoll(parts[1]);
+      if (parts.length === 2 && m === 'GET') return send(200, view(p, me, { full: true }));
+
+      if (parts.length === 2 && m === 'PUT') {
+        const who = this.requireMember(req);
+        if (isClosed(p)) throw httpError(409, 'Voting is closed — this vote is locked');
+        const body = await readJson(req);
+        const title = String(body.title || '').trim().slice(0, 120);
+        if (!title) throw httpError(400, 'Title required');
+        const deadline = parseDeadline(body.deadline);
+        const options = this.cleanOptions(body.options, p.options);
+        // Drop votes for removed books, or votes someone now has on their own book.
+        for (const [voter, b] of Object.entries(p.ballots)) {
+          for (const oid of Object.keys(b)) {
+            const o = options.find(x => x.id === oid);
+            if (!o || o.submittedBy === voter) delete b[oid];
+          }
+          if (!sum(b)) delete p.ballots[voter];
+        }
+        Object.assign(p, { title, deadline, options });
+        this.save();
+        return send(200, view(p, who, { full: true }));
+      }
+
+      if (parts.length === 2 && m === 'DELETE') {
+        this.requireMember(req);
+        db.polls = db.polls.filter(x => x.id !== p.id); this.save();
+        return send(200, { ok: true });
+      }
+
+      if (parts[2] === 'close' && m === 'POST') {
+        const who = this.requireMember(req);
+        if (!isClosed(p)) { p.deadline = new Date().toISOString(); this.save(); }
+        return send(200, view(p, who, { full: true }));
+      }
+
+      if (parts[2] === 'ballot' && m === 'POST') {
+        const who = this.requireMember(req);
+        if (isClosed(p)) throw httpError(409, 'Voting closed before your ballot arrived');
+        if (p.ballots[who]) throw httpError(409, 'You already voted');
+        const { votes } = await readJson(req);
+        if (!votes || typeof votes !== 'object') throw httpError(400, 'votes required');
+        const ballot = {};
+        for (const [oid, nRaw] of Object.entries(votes)) {
+          const n = Number(nRaw);
+          if (!n) continue;
+          const o = p.options.find(x => x.id === oid);
+          if (!o) throw httpError(400, 'Unknown book');
+          if (!Number.isInteger(n) || n < 0 || n > MAX_PER_BOOK) throw httpError(400, `0–${MAX_PER_BOOK} votes per book`);
+          if (o.submittedBy === who) throw httpError(400, "You can't vote for your own book");
+          ballot[oid] = n;
+        }
+        const need = requiredVotes(p, who);
+        if (sum(ballot) !== need) throw httpError(400, `Place exactly ${need} votes`);
+        p.ballots[who] = ballot; this.save();
+        return send(200, view(p, who, { full: true }));
+      }
+    }
+
+    throw httpError(404, 'Not found');
+  }
+}
+
+/* ---------- Domain ---------- */
+const eligibleCount = (p, who) => p.options.filter(o => o.submittedBy !== who).length;
+const requiredVotes = (p, who) => Math.min(TOTAL_VOTES, eligibleCount(p, who) * MAX_PER_BOOK);
+
+function tally(p) {
+  const rows = p.options.map(o => {
+    let points = 0, voters = 0;
+    for (const b of Object.values(p.ballots)) if (b[o.id]) { points += b[o.id]; voters++; }
+    return { optionId: o.id, points, voters };
+  }).sort((a, b) => b.points - a.points || b.voters - a.voters);
+  const top = rows[0]?.points || 0;
+  rows.forEach(r => { r.winner = top > 0 && r.points === top; });
+  return rows;
+}
+
+// What a given member is allowed to see. Results (and everyone's ballots) stay hidden
+// until you've voted or the deadline has passed.
+function view(p, me, { full }) {
+  const closed = isClosed(p);
+  const voted = !!(me && p.ballots[me]);
+  const canSeeResults = closed || voted;
+  const out = {
+    id: p.id, title: p.title, deadline: p.deadline, createdBy: p.createdBy, createdAt: p.createdAt,
+    closed, voted, optionCount: p.options.length,
+    voters: Object.keys(p.ballots),           // who has voted (not how) is always visible
+    rules: { total: TOTAL_VOTES, maxPerBook: MAX_PER_BOOK, required: me ? requiredVotes(p, me) : TOTAL_VOTES },
+  };
+  if (canSeeResults) out.results = tally(p);
+  if (full) {
+    out.options = p.options;
+    out.myBallot = voted ? p.ballots[me] : null;
+    if (closed) out.ballots = p.ballots;      // full breakdown only once locked
+  } else if (closed) {
+    out.options = p.options.map(o => ({ id: o.id, book: o.book }));
+  }
+  return out;
+}

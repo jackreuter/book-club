@@ -38,5 +38,13 @@ not for anything with stakes.
 
 ## Deploying
 
-Any host that runs a Node process and keeps a disk works (Render, Railway, Fly.io,
-a small VPS). Point `DATA_DIR` at a persistent volume so votes survive restarts.
+Live at https://bookclub.reuter.casa, served by a Cloudflare Worker (`wrangler.jsonc`):
+`public/` is served as static assets and `/api/*` goes to `worker/index.js`, a port of
+`server.js` that keeps all data (members and polls) as one JSON value in a single
+Durable Object (`Club`). Change the voting rules in both files.
+
+```bash
+npm install
+npm run dev        # Worker locally at http://localhost:3000 (data in .wrangler/)
+npm run deploy     # wrangler deploy
+```
