@@ -270,9 +270,9 @@ const toLocalInput = iso => {
 const uid = () => 'new-' + Math.random().toString(36).slice(2, 10);
 const coverImg = (o, cls = '') => o?.cover ? `<img class="cover ${cls}" src="${esc(o.cover)}" alt="" loading="lazy">` : '';
 
-/* ---------- What we've read so far (fixed; not editable from the site) ---------- */
+/* ---------- What we've read so far, oldest first (fixed; not editable from the site) ---------- */
 const PAST_READS = [
-  { title: 'The Odyssey', author: 'Homer, trans. Robert Fagles', cover: 'https://covers.openlibrary.org/b/id/99935-M.jpg' },
+  { title: 'The Odyssey', author: 'Homer', cover: 'https://covers.openlibrary.org/b/id/99935-M.jpg' },
   { title: 'CivilWarLand in Bad Decline', author: 'George Saunders', cover: 'https://covers.openlibrary.org/b/id/8296422-M.jpg' },
   { title: 'The Picture of Dorian Gray', author: 'Oscar Wilde', cover: 'https://covers.openlibrary.org/b/id/15259210-M.jpg' },
   { title: 'The Elementary Particles', author: 'Michel Houellebecq', cover: 'https://covers.openlibrary.org/b/id/229694-M.jpg' },
@@ -371,16 +371,16 @@ function renderList(polls) {
 | ~~~~  | ~~~~~ |
 | ~~~~~ | ~~~   |
 |_______|_______|</pre>
-    <div class="spread">
-      <div><h1>Votes</h1><div class="muted">Pick what we read next.</div></div>
+    <div class="spread" style="align-items:center">
+      <div class="muted">Pick what we read next.</div>
       <a class="btn primary" href="#/new">+ New vote</a>
     </div>
-    <h2>Open</h2>
+    <h2>Current</h2>
     ${open.length ? open.map(card).join('') : '<div class="empty">No open votes. Start one!</div>'}
-    <h2>Our reads</h2>
-    <div class="shelf">${PAST_READS.map((b, i) => `<div class="read">
+    <h2>Past</h2>
+    <div class="shelf">${PAST_READS.map((b, i) => ({ ...b, n: i + 1 })).reverse().map(b => `<div class="read">
       <img class="cover" src="${b.cover}" alt="" loading="lazy">
-      <div class="no">No. ${i + 1}</div>
+      <div class="no">Book ${b.n}</div>
       <div class="read-title">${esc(b.title)}</div>
       <div class="small muted">${esc(b.author)}</div>
     </div>`).join('')}</div>
